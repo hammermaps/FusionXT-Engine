@@ -18,6 +18,8 @@ GNU General Public License for more details.
 #include "client.h"
 
 static portable_samplepair_t roombuffer[(PAINTBUFFER_SIZE+1)], paintbuffer[(PAINTBUFFER_SIZE+1)];
+// local sounds, which stay clear while the others are muffled
+static portable_samplepair_t clearbuffer[(PAINTBUFFER_SIZE+1)];
 
 #define S_MakeMixMono( x ) \
 	static void S_MixMono ## x( portable_samplepair_t *pbuf, const int *volume, const void *buf, int num_samples ) \
@@ -315,7 +317,7 @@ static int VOX_MixChannelToBuffer( portable_samplepair_t *pbuf, channel_t *chan,
 	return offset;
 }
 
-static int S_MixNormalChannelsToRoombuffer( portable_samplepair_t *dst, int end )
+static int S_MixNormalChannelsToRoombuffer( portable_samplepair_t *room, portable_samplepair_t *local, int end )
 {
 	const qboolean sp = Host_IsSinglePlayerGame();
 	const qboolean ingame = CL_IsInGame();
@@ -383,6 +385,7 @@ static int S_MixNormalChannelsToRoombuffer( portable_samplepair_t *dst, int end 
 
 		ch->inauduble_free_time = 0.0f;
 
+		portable_samplepair_t *dst = FBitSet( ch->flags, FL_CHAN_LOCAL_SOUND ) ? local : room;
 		double pitch = VOX_ModifyPitch( ch, ch->basePitch * 0.01 ) * pitch_mult;
 
 		num_mixed_channels++;
@@ -518,12 +521,46 @@ static void S_TransferPaintBuffer( const portable_samplepair_t *src, int endtime
 	SNDDMA_Submit();
 }
 
+extern convar_t snd_muffle;
+
+// "snd_muffle": low pass over everything which is not a local sound
+static void S_Muffle( portable_samplepair_t *buf, size_t count, float amount )
+{
+	static float low[2][2];
+
+	if( count == 0 )
+		return;
+
+	if( amount <= 0.001f )
+	{
+		low[0][0] = low[0][1] = buf[count - 1].left;
+		low[1][0] = low[1][1] = buf[count - 1].right;
+		return;
+	}
+
+	// from the whole range down to a dull 500 Hz
+	const float cutoff = 16000.0f * powf( 500.0f / 16000.0f, amount );
+	const float k = 1.0f - expf( -M_PI2 * cutoff / snd.format.speed );
+	const float gain = 1.0f - 0.4f * amount;
+
+	for( size_t i = 0; i < count; i++ )
+	{
+		low[0][0] += k * ( buf[i].left - low[0][0] );
+		low[0][1] += k * ( low[0][0] - low[0][1] );
+		low[1][0] += k * ( buf[i].right - low[1][0] );
+		low[1][1] += k * ( low[1][0] - low[1][1] );
+		buf[i].left = (int)( low[0][1] * gain );
+		buf[i].right = (int)( low[1][1] * gain );
+	}
+}
+
 void S_ClearBuffers( int num_samples )
 {
 	const size_t num_bytes = ( num_samples + 1 ) * sizeof( portable_samplepair_t );
 
 	memset( roombuffer, 0, num_bytes );
 	memset( paintbuffer, 0, num_bytes );
+	memset( clearbuffer, 0, num_bytes );
 }
 
 void S_PaintChannels( int endtime )
@@ -541,7 +578,8 @@ void S_PaintChannels( int endtime )
 
 		S_ClearBuffers( num_samples );
 
-		int room_channels = S_MixNormalChannelsToRoombuffer( roombuffer, end );
+		const float muffle = bound( 0.0f, snd_muffle.value, 1.0f );
+		int room_channels = S_MixNormalChannelsToRoombuffer( roombuffer, muffle > 0.001f ? clearbuffer : roombuffer, end );
 
 		room_channels += S_MixRawChannels( end );
 
@@ -549,8 +587,13 @@ void S_PaintChannels( int endtime )
 		if( cls.key_dest != key_menu )
 			SX_RoomFX( roombuffer, num_samples );
 
+		S_Muffle( roombuffer, num_samples, muffle );
+
 		if( room_channels > 0 || cls.key_dest != key_menu )
+		{
 			S_MixBufferWithGain( paintbuffer, roombuffer, num_samples, gain );
+			S_MixBufferWithGain( paintbuffer, clearbuffer, num_samples, gain );
+		}
 
 		// transfer out according to DMA format
 		S_TransferPaintBuffer( paintbuffer, end );

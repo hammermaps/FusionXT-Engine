@@ -54,6 +54,7 @@ static CVAR_DEFINE( s_ambient_level, "ambient_level", "0.3", FCVAR_ARCHIVE|FCVAR
 static CVAR_DEFINE( s_ambient_fade, "ambient_fade", "1000", FCVAR_ARCHIVE|FCVAR_FILTERABLE, "rate of volume fading when client is moving" );
 CVAR_DEFINE_AUTO( snd_mute_losefocus, "1", FCVAR_ARCHIVE|FCVAR_FILTERABLE, "silence the audio when game window loses focus" );
 CVAR_DEFINE_AUTO( s_test, "0", 0, "engine developer cvar for quick testing new features" );
+CVAR_DEFINE_AUTO( snd_muffle, "0", 0, "muffles all sounds but local ones (0 - 1), set by the game" );
 CVAR_DEFINE_AUTO( s_samplecount, "0", FCVAR_ARCHIVE|FCVAR_FILTERABLE, "sample count (0 for default value)" );
 CVAR_DEFINE_AUTO( s_warn_late_precache, "0", FCVAR_ARCHIVE|FCVAR_FILTERABLE, "warn about late precached sounds on client-side" );
 
@@ -1484,6 +1485,7 @@ S_StopAllSounds
 void S_StopAllSounds( qboolean ambient )
 {
 	if( !snd.initialized ) return;
+	Cvar_DirectSet( &snd_muffle, "0" );
 	snd.total_channels = MAX_DYNAMIC_CHANNELS;	// no statics
 
 	for( int i = 0; i < snd.max_channels; i++ )
@@ -2008,6 +2010,7 @@ qboolean S_Init( void )
 	Cvar_RegisterVariable( &s_ambient_fade );
 	Cvar_RegisterVariable( &snd_mute_losefocus );
 	Cvar_RegisterVariable( &s_test );
+	Cvar_RegisterVariable( &snd_muffle );
 	Cvar_RegisterVariable( &s_samplecount );
 	Cvar_RegisterVariable( &s_warn_late_precache );
 
