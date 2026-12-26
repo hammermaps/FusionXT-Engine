@@ -1505,6 +1505,14 @@ void CL_ParseResource( sizebuf_t *msg )
 		Host_Error( "bad decal index\n" );
 	}
 
+	// a sound precached while the game runs: the list is only worked off when connecting,
+	// without this it would stay silent
+	if( cls.state == ca_active && pResource->type == t_sound && pResource->nIndex < ARRAYSIZE( cl.sound_index ))
+	{
+		Q_strncpy( cl.sound_precache[pResource->nIndex], pResource->szFileName, sizeof( cl.sound_precache[0] ));
+		cl.sound_index[pResource->nIndex] = S_RegisterSound( pResource->szFileName );
+	}
+
 	CL_AddToResourceList( pResource, &cl.resourcesneeded );
 }
 
