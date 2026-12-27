@@ -447,7 +447,14 @@ static int SV_Multicast( int dest, const vec3_t origin, const edict_t *ent, qboo
 
 		if( specproxy ) MSG_WriteBits( &sv.spec_datagram, MSG_GetData( &sv.multicast ), MSG_GetNumBitsWritten( &sv.multicast ));
 		else if( reliable ) MSG_WriteBits( &cl->netchan.message, MSG_GetData( &sv.multicast ), MSG_GetNumBitsWritten( &sv.multicast ));
-		else MSG_WriteBits( &cl->datagram, MSG_GetData( &sv.multicast ), MSG_GetNumBitsWritten( &sv.multicast ));
+		else if( MSG_GetNumBytesWritten( &cl->datagram ) + MSG_GetNumBytesWritten( &sv.multicast ) < MAX_DATAGRAM / 2 )
+			MSG_WriteBits( &cl->datagram, MSG_GetData( &sv.multicast ), MSG_GetNumBitsWritten( &sv.multicast ));
+		else if( host.realtime > cl->overflow_warn_time )
+		{
+			// one message too much is lost, an overflow would lose all of this frame
+			Con_DPrintf( S_WARN "too many unreliable messages for %s in one frame\n", cl->name );
+			cl->overflow_warn_time = host.realtime + 5.0f;
+		}
 		numsends++;
 	}
 

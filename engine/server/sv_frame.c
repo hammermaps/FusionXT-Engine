@@ -673,11 +673,14 @@ SV_SendClientDatagram
 */
 static void SV_SendClientDatagram( sv_client_t *cl )
 {
-	byte	msg_buf[MAX_DATAGRAM];
+	// the local connection takes larger packets, many entities which change at once
+	// need more than MAX_DATAGRAM. The rest up to the fragment size is for reliable data.
+	static byte	msg_buf[FRAGMENT_LOCAL_SIZE * 3 / 4];
+	const int	msg_size = Netchan_IsLocal( &cl->netchan ) ? sizeof( msg_buf ) : MAX_DATAGRAM;
 	sizebuf_t	msg;
 
-	memset( msg_buf, 0, sizeof( msg_buf ));
-	MSG_Init( &msg, "Datagram", msg_buf, sizeof( msg_buf ));
+	memset( msg_buf, 0, msg_size );
+	MSG_Init( &msg, "Datagram", msg_buf, msg_size );
 
 	// always send servertime at new frame
 	MSG_BeginServerCmd( &msg, svc_time );
