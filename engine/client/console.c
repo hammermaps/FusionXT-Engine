@@ -2541,7 +2541,9 @@ static void Con_GetSDLVersionString( char *dest, size_t size )
 
 static void Con_GetModVersionString( char *dest, size_t size )
 {
-	if( GI && GI->version > 0.0f )
+	if( GI && GI->version_string[0] )
+		Q_snprintf( dest, size, "%s %s", GI->title[0] ? GI->title : "PrimeXT", GI->version_string );
+	else if( GI && GI->version > 0.0f )
 		Q_snprintf( dest, size, "%s %g", GI->title[0] ? GI->title : "PrimeXT", GI->version );
 	else
 		Q_strncpy( dest, "PrimeXT", size );

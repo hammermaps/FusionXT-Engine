@@ -67,7 +67,9 @@ static qboolean FS_WriteGameInfo( const char *filepath, const gameinfo_t *GameIn
 	if( !COM_StringEmpty( GameInfo->trainmap ))
 		FS_Printf( f, "trainmap\t\t\"%s\"\n", GameInfo->trainmap );
 
-	if( GameInfo->version != 0.0f )
+	if( GameInfo->version_string[0] )
+		FS_Printf( f, "version\t\t\"%s\"\n", GameInfo->version_string );
+	else if( GameInfo->version != 0.0f )
 		FS_Printf( f, "version\t\t%g\n", GameInfo->version );
 
 	if( GameInfo->size != 0 )
@@ -327,6 +329,7 @@ static void FS_ParseGenericGameInfo( gameinfo_t *GameInfo, const char *buf, cons
 		{
 			pfile = COM_ParseFile( pfile, token, sizeof( token ));
 			GameInfo->version = Q_atof( token );
+			Q_strncpy( GameInfo->version_string, token, sizeof( GameInfo->version_string ));
 		}
 		// valid for both
 		else if( !Q_stricmp( token, "size" ))

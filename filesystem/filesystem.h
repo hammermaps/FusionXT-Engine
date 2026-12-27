@@ -94,6 +94,7 @@ typedef struct gameinfo_s
 	char		trainmap[MAX_QPATH];// map to start hazard course (if specified)
 	char		title[64];	// Game Main Title
 	float		version;		// game version (optional)
+	char		version_string[16];	// the same as written, e.g. "1.0 Beta"
 
 	// .dll pathes
 	char		dll_path[MAX_QPATH];	// e.g. "bin" or "cl_dlls"

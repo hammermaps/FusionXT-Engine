@@ -383,7 +383,9 @@ static void UI_ConvertGameInfo( gameinfo2_t *out, const gameinfo_t *in )
 	Q_strncpy( out->trainmap, in->trainmap, sizeof( out->trainmap ));
 	Q_strncpy( out->demomap, in->demomap, sizeof( out->demomap ));
 	Q_strncpy( out->title, in->title, sizeof( out->title ));
-	Q_snprintf( out->version, sizeof( out->version ), "%g", in->version );
+	if( in->version_string[0] )
+		Q_strncpy( out->version, in->version_string, sizeof( out->version ));
+	else Q_snprintf( out->version, sizeof( out->version ), "%g", in->version );
 	Q_strncpy( out->iconpath, in->iconpath, sizeof( out->iconpath ));
 
 	Q_strncpy( out->game_url, in->game_url, sizeof( out->game_url ));
