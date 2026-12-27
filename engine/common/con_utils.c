@@ -519,8 +519,14 @@ static qboolean Cmd_GetItemsList( const char *s, char *completedname, int length
 #if !XASH_DEDICATED
 	string matchbuf;
 
-	if( !clgame.itemspath[0] ) return false; // not in game yet
-	search_t *t = FS_Search( va( "%s/%s*.txt", clgame.itemspath, s ), true, false );
+	// weapons have a sprite list, the game reads it as JSON
+	const char *ext = "json";
+	search_t *t = FS_Search( va( "sprites/%s*.json", s ), true, false );
+	if( !t && clgame.itemspath[0] )
+	{
+		ext = "txt";
+		t = FS_Search( va( "%s/%s*.txt", clgame.itemspath, s ), true, false );
+	}
 	if( !t ) return false;
 
 	COM_FileBase( t->filenames[0], matchbuf, sizeof( matchbuf ));
@@ -531,7 +537,7 @@ static qboolean Cmd_GetItemsList( const char *s, char *completedname, int length
 	int numitems = 0;
 	for( int i = 0; i < t->numfilenames; i++ )
 	{
-		if( Q_stricmp( COM_FileExtension( t->filenames[i] ), "txt" ))
+		if( Q_stricmp( COM_FileExtension( t->filenames[i] ), ext ))
 			continue;
 
 		COM_FileBase( t->filenames[i], matchbuf, sizeof( matchbuf ));
