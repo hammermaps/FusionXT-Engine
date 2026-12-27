@@ -61,7 +61,7 @@ CL_ParseSoundPacket
 static void CL_ParseSoundPacket( sizebuf_t *msg, qboolean restore )
 {
 	int flags = MSG_ReadUBitLong( msg, MAX_SND_FLAGS_BITS );
-	int sound = MSG_ReadUBitLong( msg, MAX_SOUND_BITS );
+	int sound = MSG_ReadUBitLong( msg, FBitSet( flags, SND_SENTENCE ) ? MAX_SENTENCE_BITS : MAX_SOUND_BITS );
 	int chan = MSG_ReadUBitLong( msg, MAX_SND_CHAN_BITS );
 
 	float volume;

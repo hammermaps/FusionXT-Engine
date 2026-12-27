@@ -16,7 +16,7 @@ GNU General Public License for more details.
 #ifndef NET_PROTOCOL_H
 #define NET_PROTOCOL_H
 
-#define PROTOCOL_VERSION		51
+#define PROTOCOL_VERSION		52
 
 // server to client
 #define svc_bad			0	// immediately crash client when received
@@ -112,6 +112,7 @@ GNU General Public License for more details.
 #define MAX_SOUND_BITS		11
 #define MAX_SOUNDS			(1<<MAX_SOUND_BITS)	// 11 bits == 2048 sounds
 #define MAX_SOUNDS_NONSENTENCE MAX_SOUNDS
+#define MAX_SENTENCE_BITS	16	// numbers of sentences in svc_sound
 
 #define MAX_ENTITY_BITS		15		// 15 bits = 32768 edicts, game messages send indices as signed short
 #define MAX_EDICTS			(1<<MAX_ENTITY_BITS)

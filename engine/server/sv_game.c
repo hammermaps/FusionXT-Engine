@@ -2041,12 +2041,7 @@ int SV_BuildSoundMsg( sizebuf_t *msg, edict_t *ent, int chan, const char *sample
 	{
 		sound_idx = Q_atoi( sample + 1 );
 
-		if( sound_idx >= MAX_SOUNDS_NONSENTENCE )
-		{
-			SetBits( flags, SND_SENTENCE|SND_SEQUENCE );
-			sound_idx -= MAX_SOUNDS_NONSENTENCE;
-		}
-		else SetBits( flags, SND_SENTENCE );
+		SetBits( flags, SND_SENTENCE );
 	}
 	else if( sample[0] == '#' && Q_isdigit( sample + 1 ))
 	{
@@ -2090,7 +2085,7 @@ int SV_BuildSoundMsg( sizebuf_t *msg, edict_t *ent, int chan, const char *sample
 	if( spawn ) MSG_BeginServerCmd( msg, svc_sound );
 	else MSG_BeginServerCmd( msg, svc_restoresound );
 	MSG_WriteUBitLong( msg, flags, MAX_SND_FLAGS_BITS );
-	MSG_WriteUBitLong( msg, sound_idx, MAX_SOUND_BITS );
+	MSG_WriteUBitLong( msg, sound_idx, FBitSet( flags, SND_SENTENCE ) ? MAX_SENTENCE_BITS : MAX_SOUND_BITS );
 	MSG_WriteUBitLong( msg, chan, MAX_SND_CHAN_BITS );
 
 	if( FBitSet( flags, SND_VOLUME )) MSG_WriteByte( msg, vol );

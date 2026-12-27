@@ -22,10 +22,9 @@ GNU General Public License for more details.
 #define TRIM_SAMPLES_BELOW_8 2
 #define TRIM_SAMPLES_BELOW_16 512 // 65k * 2 / 256
 
-#define CVOXFILESENTENCEMAX 4096
-
 static int cszrawsentences = 0;
-static char *rgpszrawsentence[CVOXFILESENTENCEMAX];
+static char **rgpszrawsentence;	// "name\0words" each
+static int cmaxrawsentences = 0;
 static const char *voxperiod = "_period", *voxcomma = "_comma";
 
 static qboolean S_ShouldTrimSample8( const int8_t *buf, int channels )
@@ -517,51 +516,73 @@ void VOX_LoadSound( channel_t *ch, const char *pszin )
 	VOX_LoadWord( ch );
 }
 
-static void VOX_ReadSentenceFile_( byte *buf, fs_offset_t size )
+static void VOX_AddSentence( const char *name, const char *value )
 {
-	char *p, *last;
+	const size_t namelen = Q_strlen( name ) + 1, size = namelen + Q_strlen( value ) + 1;
 
-	p = (char *)buf;
-	last = p + size;
-
-	while( p < last )
+	if( cszrawsentences == cmaxrawsentences )
 	{
-		char *name = NULL, *value = NULL;
-
-		if( cszrawsentences >= CVOXFILESENTENCEMAX )
-			break;
-
-		for( ; p < last && ( *p == '\n' || *p == '\r' || *p == '\t' || *p == ' ' );
-		     p++ );
-
-		if( *p != '/' )
-		{
-			name = p;
-
-			for( ; p < last && *p != ' ' && *p != '\t' ; p++ );
-
-			if( p < last )
-				*p++ = 0;
-
-			value = p;
-		}
-
-		for( ; p < last && *p != '\n' && *p != '\r'; p++ );
-
-		if( p < last )
-			*p++ = 0;
-
-		if( name )
-		{
-			int index = cszrawsentences;
-			int size = strlen( name ) + strlen( value ) + 2;
-
-			rgpszrawsentence[index] = Mem_Malloc( sndpool, size );
-			memcpy( rgpszrawsentence[index], name, size );
-			rgpszrawsentence[index][size - 1] = 0;
-			cszrawsentences++;
-		}
+		cmaxrawsentences = cmaxrawsentences ? cmaxrawsentences * 2 : 1024;
+		rgpszrawsentence = Mem_Realloc( sndpool, rgpszrawsentence, cmaxrawsentences * sizeof( *rgpszrawsentence ));
 	}
+
+	char *sentence = Mem_Malloc( sndpool, size );
+	memcpy( sentence, name, namelen );
+	memcpy( sentence + namelen, value, size - namelen );
+	rgpszrawsentence[cszrawsentences++] = sentence;
+}
+
+// next token of the file; a quoted one is a string, "\\" and "\/" are taken back
+static qboolean VOX_Token( char **data, char *token, int size, qboolean *quoted )
+{
+	*quoted = false;
+	*data = COM_ParseFileSafe( *data, token, size, PFILE_COLON_AS_TOKEN, NULL, quoted );
+	if( !*data )
+		return false;
+
+	if( *quoted )
+	{
+		char *out = token;
+		for( const char *in = token; *in; in++ )
+		{
+			if( *in == '\\' && ( in[1] == '\\' || in[1] == '/' ))
+				in++;
+			*out++ = *in;
+		}
+		*out = 0;
+	}
+	return true;
+}
+
+// { "sentences": { "NAME": "words", ... } }, the number of a sentence is its place
+static qboolean VOX_ReadSentenceFile_( char *data )
+{
+	char name[256], value[4096];
+	qboolean quoted;
+#define EXPECT( buffer, text ) ( VOX_Token( &data, buffer, sizeof( buffer ), &quoted ) && !quoted && !Q_strcmp( buffer, text ))
+	if( !EXPECT( name, "{" ))
+		return false;
+	if( !VOX_Token( &data, name, sizeof( name ), &quoted ) || !quoted || Q_strcmp( name, "sentences" ))
+		return false;
+	if( !EXPECT( name, ":" ) || !EXPECT( name, "{" ))
+		return false;
+
+	while( VOX_Token( &data, name, sizeof( name ), &quoted ))
+	{
+		if( !quoted )
+		{
+			if( !Q_strcmp( name, "}" ))
+				return true;
+			if( !Q_strcmp( name, "," ))
+				continue;
+			return false;
+		}
+		if( !EXPECT( value, ":" ) || !VOX_Token( &data, value, sizeof( value ), &quoted ) || !quoted )
+			return false;
+		VOX_AddSentence( name, value );
+	}
+#undef EXPECT
+	return false;
 }
 
 static void VOX_ReadSentenceFile( const char *path )
@@ -574,22 +595,26 @@ static void VOX_ReadSentenceFile( const char *path )
 	buf = FS_LoadFile( path, &size, false );
 	if( !buf ) return;
 
-	VOX_ReadSentenceFile_( buf, size );
+	if( !VOX_ReadSentenceFile_( (char *)buf ))
+		Con_Printf( S_ERROR "%s: broken after %d sentences\n", path, cszrawsentences );
 
 	Mem_Free( buf );
 }
 
 void VOX_Init( void )
 {
-	VOX_ReadSentenceFile( DEFAULT_SOUNDPATH "sentences.txt" );
+	VOX_ReadSentenceFile( DEFAULT_SOUNDPATH "sentences.json" );
 }
 
 void VOX_Shutdown( void )
 {
 	for( int i = 0; i < cszrawsentences; i++ )
 		Mem_Free( rgpszrawsentence[i] );
+	if( rgpszrawsentence )
+		Mem_Free( rgpszrawsentence );
 
-	cszrawsentences = 0;
+	rgpszrawsentence = NULL;
+	cszrawsentences = cmaxrawsentences = 0;
 }
 
 #if XASH_ENGINE_TESTS
