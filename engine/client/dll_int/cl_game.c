@@ -21,6 +21,7 @@ GNU General Public License for more details.
 
 #include "common.h"
 #include "client.h"
+#include "json_read.h"
 #include "const.h"
 #include "triangleapi.h"
 #include "r_studioint.h"
@@ -141,34 +142,35 @@ static void CL_CreatePlaylist( const char *filename )
 	}
 
 	// make standard cdaudio playlist
-	FS_Print( f, "blank\n" );		// #1
-	FS_Print( f, "Half-Life01.mp3\n" );	// #2
-	FS_Print( f, "Prospero01.mp3\n" );	// #3
-	FS_Print( f, "Half-Life12.mp3\n" );	// #4
-	FS_Print( f, "Half-Life07.mp3\n" );	// #5
-	FS_Print( f, "Half-Life10.mp3\n" );	// #6
-	FS_Print( f, "Suspense01.mp3\n" );	// #7
-	FS_Print( f, "Suspense03.mp3\n" );	// #8
-	FS_Print( f, "Half-Life09.mp3\n" );	// #9
-	FS_Print( f, "Half-Life02.mp3\n" );	// #10
-	FS_Print( f, "Half-Life13.mp3\n" );	// #11
-	FS_Print( f, "Half-Life04.mp3\n" );	// #12
-	FS_Print( f, "Half-Life15.mp3\n" );	// #13
-	FS_Print( f, "Half-Life14.mp3\n" );	// #14
-	FS_Print( f, "Half-Life16.mp3\n" );	// #15
-	FS_Print( f, "Suspense02.mp3\n" );	// #16
-	FS_Print( f, "Half-Life03.mp3\n" );	// #17
-	FS_Print( f, "Half-Life08.mp3\n" );	// #18
-	FS_Print( f, "Prospero02.mp3\n" );	// #19
-	FS_Print( f, "Half-Life05.mp3\n" );	// #20
-	FS_Print( f, "Prospero04.mp3\n" );	// #21
-	FS_Print( f, "Half-Life11.mp3\n" );	// #22
-	FS_Print( f, "Half-Life06.mp3\n" );	// #23
-	FS_Print( f, "Prospero03.mp3\n" );	// #24
-	FS_Print( f, "Half-Life17.mp3\n" );	// #25
-	FS_Print( f, "Prospero05.mp3\n" );	// #26
-	FS_Print( f, "Suspense05.mp3\n" );	// #27
-	FS_Print( f, "Suspense07.mp3\n" );	// #28
+	FS_Print( f, "{\n\t\"tracks\": [\n\t\t\"\"" );
+	FS_Print( f, ",\n\t\t\"Half-Life01.mp3\"" );
+	FS_Print( f, ",\n\t\t\"Prospero01.mp3\"" );
+	FS_Print( f, ",\n\t\t\"Half-Life12.mp3\"" );
+	FS_Print( f, ",\n\t\t\"Half-Life07.mp3\"" );
+	FS_Print( f, ",\n\t\t\"Half-Life10.mp3\"" );
+	FS_Print( f, ",\n\t\t\"Suspense01.mp3\"" );
+	FS_Print( f, ",\n\t\t\"Suspense03.mp3\"" );
+	FS_Print( f, ",\n\t\t\"Half-Life09.mp3\"" );
+	FS_Print( f, ",\n\t\t\"Half-Life02.mp3\"" );
+	FS_Print( f, ",\n\t\t\"Half-Life13.mp3\"" );
+	FS_Print( f, ",\n\t\t\"Half-Life04.mp3\"" );
+	FS_Print( f, ",\n\t\t\"Half-Life15.mp3\"" );
+	FS_Print( f, ",\n\t\t\"Half-Life14.mp3\"" );
+	FS_Print( f, ",\n\t\t\"Half-Life16.mp3\"" );
+	FS_Print( f, ",\n\t\t\"Suspense02.mp3\"" );
+	FS_Print( f, ",\n\t\t\"Half-Life03.mp3\"" );
+	FS_Print( f, ",\n\t\t\"Half-Life08.mp3\"" );
+	FS_Print( f, ",\n\t\t\"Prospero02.mp3\"" );
+	FS_Print( f, ",\n\t\t\"Half-Life05.mp3\"" );
+	FS_Print( f, ",\n\t\t\"Prospero04.mp3\"" );
+	FS_Print( f, ",\n\t\t\"Half-Life11.mp3\"" );
+	FS_Print( f, ",\n\t\t\"Half-Life06.mp3\"" );
+	FS_Print( f, ",\n\t\t\"Prospero03.mp3\"" );
+	FS_Print( f, ",\n\t\t\"Half-Life17.mp3\"" );
+	FS_Print( f, ",\n\t\t\"Prospero05.mp3\"" );
+	FS_Print( f, ",\n\t\t\"Suspense05.mp3\"" );
+	FS_Print( f, ",\n\t\t\"Suspense07.mp3\"" );
+	FS_Print( f, "\n\t]\n}\n" );
 	FS_Close( f );
 }
 
@@ -195,29 +197,26 @@ static void CL_InitCDAudio( const char *filename )
 
 	char *pfile = (char *)afile;
 
-	// format: trackname\n [num]
-	while(( pfile = COM_ParseFile( pfile, token, sizeof( token ))) != NULL )
-	{
-		if( !Q_stricmp( token, "blank" ))
-		{
-			clgame.cdtracks[c][0] = '\0';
-		}
-		else if( token[0] == '/' ) // allow custom path
-		{
-			Q_strncpy( clgame.cdtracks[c], &token[1], sizeof( clgame.cdtracks[c] ));
-		}
-		else
-		{
-			Q_snprintf( clgame.cdtracks[c], sizeof( clgame.cdtracks[c] ),
-				"media/%s", token );
-		}
+	// { "tracks": [ "name in media/", "/own/path", "" ] }, the number of a track is its place
+	json_reader_t json = { pfile, 1 };
 
-		if( ++c > MAX_CDTRACKS - 1 )
+	if( JSON_Next( &json, token, sizeof( token )) == '{' && JSON_Key( &json, token, sizeof( token ))
+		&& !Q_stricmp( token, "tracks" ) && JSON_Next( &json, token, sizeof( token )) == '[' )
+	{
+		while( JSON_Next( &json, token, sizeof( token )) == JSON_STRING )
 		{
-			Con_Reportf( S_WARN "%s: too many tracks %i in %s\n", __func__, MAX_CDTRACKS, filename );
-			break;
+			if( COM_StringEmpty( token ))
+				clgame.cdtracks[c][0] = '\0';
+			else if( token[0] == '/' ) // allow custom path
+				Q_strncpy( clgame.cdtracks[c], &token[1], sizeof( clgame.cdtracks[c] ));
+			else
+				Q_snprintf( clgame.cdtracks[c], sizeof( clgame.cdtracks[c] ), "media/%s", token );
+
+			if( ++c > MAX_CDTRACKS - 1 )
+				break;
 		}
 	}
+	else Con_Printf( S_ERROR "%s: %s has no list of tracks\n", __func__, filename );
 
 	Mem_Free( afile );
 }
@@ -573,7 +572,7 @@ static void CL_DrawScreenFade( void )
 ====================
 CL_InitTitles
 
-parse all messages that declared in titles.txt
+parse all messages that declared in titles.json
 and hold them into permament memory pool
 ====================
 */
@@ -4146,8 +4145,8 @@ qboolean CL_LoadProgs( const char *name )
 	clgame.maxRemapInfos = 0; // will be alloc on first call CL_InitEdicts();
 	clgame.maxEntities = 2; // world + localclient (have valid entities not in game)
 
-	CL_InitCDAudio( "media/cdaudio.txt" );
-	CL_InitTitles( "titles.txt" );
+	CL_InitCDAudio( "media/cdaudio.json" );
+	CL_InitTitles( "titles.json" );
 	CL_InitParticles( );
 	CL_InitViewBeams( );
 	CL_InitTempEnts( );
