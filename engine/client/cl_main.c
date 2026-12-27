@@ -355,10 +355,14 @@ static void CL_CheckClientState( void )
 
 		if( cl_autorecord.value && !cls.demoplayback )
 		{
+			string mapname;
+
 			if( cls.demorecording )
 				CL_Stop_f();
 
-			Cbuf_AddTextf( "record %s_%s\n", Q_timestamp( TIME_FILENAME ), clgame.mapname );
+			Q_strncpy( mapname, clgame.mapname, sizeof( mapname ));
+			COM_SanitizeFileName( mapname );
+			Cbuf_AddTextf( "record \"%s_%s\"\n", Q_timestamp( TIME_FILENAME ), mapname );
 		}
 	}
 }
@@ -3510,7 +3514,7 @@ void CL_ProcessFile( qboolean successfully_received, const char *filename )
 			{
 				if( p->nDownloadSize == cls.netchan.tempbuffersize )
 				{
-					if( p->ucFlags & RES_CUSTOM )
+					if( COM_IsCustomDecalResource( p ))
 					{
 						HPAK_AddLump( true, hpk_custom_file.string, p, cls.netchan.tempbuffer, NULL );
 						CL_RegisterCustomization( p );
@@ -3737,7 +3741,7 @@ qboolean CL_PrecacheResources( void )
 		if( FBitSet( pRes->ucFlags, RES_PRECACHED ))
 			continue;
 
-		if( pRes->type == t_model && pRes->szFileName[0] == '*' )
+		if( pRes->type == t_model && pRes->szFileName[0] == '*' && pRes->nIndex >= 0 && pRes->nIndex < ARRAYSIZE( cl.models ))
 		{
 			cl.models[pRes->nIndex] = Mod_ForName( pRes->szFileName, false, false );
 			cl.nummodels = Q_max( cl.nummodels, pRes->nIndex + 1 );

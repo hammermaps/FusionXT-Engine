@@ -54,7 +54,8 @@ def build(bld):
 			'caseinsensitive' : 'tests/caseinsensitive.c',
 			'no-init': 'tests/no-init.c',
 			'filecopy': 'tests/filecopy.c',
-			'lz4file': 'tests/lz4file.c'
+			'lz4file': 'tests/lz4file.c',
+			'wad': 'tests/wad.c'
 		}
 
 		for i in tests:
