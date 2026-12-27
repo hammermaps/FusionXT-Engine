@@ -2534,7 +2534,7 @@ qboolean CL_ParseCommonHLMessage( sizebuf_t *msg, connprotocol_t proto, int svc_
 		CL_ParseRestore( msg );
 		break;
 	case svc_weaponanim:
-		param1 = MSG_ReadByte( msg );	// iAnim
+		param1 = proto == PROTO_CURRENT ? MSG_ReadShort( msg ) : MSG_ReadByte( msg );	// iAnim
 		param2 = MSG_ReadByte( msg );	// body
 		CL_WeaponAnim( param1, param2 );
 		break;

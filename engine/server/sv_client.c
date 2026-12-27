@@ -1438,7 +1438,7 @@ static void SV_PutClientInServer( sv_client_t *cl )
 
 		// reset weaponanim
 		MSG_BeginServerCmd( &msg, svc_weaponanim );
-		MSG_WriteByte( &msg, 0 );
+		MSG_WriteShort( &msg, 0 );
 		MSG_WriteByte( &msg, 0 );
 
 		sv.loadgame = false;

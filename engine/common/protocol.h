@@ -16,7 +16,7 @@ GNU General Public License for more details.
 #ifndef NET_PROTOCOL_H
 #define NET_PROTOCOL_H
 
-#define PROTOCOL_VERSION		52
+#define PROTOCOL_VERSION		53
 
 // server to client
 #define svc_bad			0	// immediately crash client when received
@@ -54,7 +54,7 @@ GNU General Public License for more details.
 #define svc_cdtrack			32	// [string] trackname
 #define svc_restore			33	// [string] savename
 #define svc_cutscene		34	// empty message (event)
-#define svc_weaponanim		35	// [byte]iAnim [byte]body
+#define svc_weaponanim		35	// [short]iAnim [byte]body, legacy protocols: [byte]iAnim
 #define svc_bspdecal		36	// [float*3][short][short][short]
 #define svc_roomtype		37	// [short] room type
 #define svc_addangle		38	// [angle] add angles when client turn on mover
