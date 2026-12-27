@@ -398,9 +398,10 @@ static void R_NewMap( void )
 
 	R_StudioResetPlayerModels();
 
-	// clear out efrags in case the level hasn't been reloaded
-	for( int i = 0; i < WORLDMODEL->numleafs; i++ )
-		WORLDMODEL->leafs[i+1].efrags = NULL;
+	// clear out efrags in case the level hasn't been reloaded, from leaf 0: a PXWM
+	// world has only this one and numleafs 0
+	for( int i = 0; i <= WORLDMODEL->numleafs; i++ )
+		WORLDMODEL->leafs[i].efrags = NULL;
 
 	glState.isFogEnabled = false;
 	tr.skytexturenum = -1;

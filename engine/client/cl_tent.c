@@ -3005,9 +3005,10 @@ void CL_ClearStaticEntities( void )
 	if( host.type == HOST_DEDICATED )
 		return;
 
-	// clear out efrags in case the level hasn't been reloaded
-	for( int i = 0; i < cl.worldmodel->numleafs; i++ )
-		cl.worldmodel->leafs[i+1].efrags = NULL;
+	// clear out efrags in case the level hasn't been reloaded, from leaf 0: a PXWM
+	// world has only this one and numleafs 0
+	for( int i = 0; i <= cl.worldmodel->numleafs; i++ )
+		cl.worldmodel->leafs[i].efrags = NULL;
 
 	clgame.numStatics = 0;
 

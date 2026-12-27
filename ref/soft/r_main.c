@@ -1269,9 +1269,10 @@ void GAME_EXPORT R_NewMap( void )
 		auxedges = Mem_Malloc( r_temppool, r_numallocatededges * sizeof( edge_t ));
 	}
 
-	// clear out efrags in case the level hasn't been reloaded
-	for( int i = 0; i < world->numleafs; i++ )
-		world->leafs[i + 1].efrags = NULL;
+	// clear out efrags in case the level hasn't been reloaded, from leaf 0: a PXWM
+	// world has only this one and numleafs 0
+	for( int i = 0; i <= world->numleafs; i++ )
+		world->leafs[i].efrags = NULL;
 
 	tr.sample_size = gEngfuncs.Mod_SampleSizeForFace( &world->surfaces[0] );
 
