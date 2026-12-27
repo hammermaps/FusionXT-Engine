@@ -182,6 +182,7 @@ void Mod_LoadAliasModel( model_t *mod, const void *buffer, size_t buffersize, qb
 void Mod_LoadBrushModel( model_t *mod, void *buffer, size_t buffersize, qboolean *loaded );
 void Mod_SetWorldModel( model_t *mod );
 void Mod_FindModelOrigin( const char *entities, const char *modelname, vec3_t origin );
+char *Mod_ReadPxwmEntities( file_t *file );
 qboolean Mod_TestBmodelLumps( file_t *f, const char *name, byte *mod_base, size_t buffersize, qboolean silent, dlump_t *entities );
 int Mod_FatPVS( const vec3_t org, float radius, byte *visbuffer, int visbytes, qboolean merge, qboolean fullvis, qboolean phs );
 qboolean Mod_BoxVisible( const vec3_t mins, const vec3_t maxs, const byte *visbits );

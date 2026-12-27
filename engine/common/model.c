@@ -882,6 +882,40 @@ static qboolean Mod_LoadPxwmModelStream( model_t *mod, file_t *file, qboolean *l
 	return loaded && *loaded;
 }
 
+/*
+==================
+Mod_ReadPxwmEntities
+
+Entity string of an open PXWM map for map lists and validation, NULL if the file
+is no valid PXWM map. The caller frees it with Mem_Free.
+==================
+*/
+char *Mod_ReadPxwmEntities( file_t *file )
+{
+	pxwm_meta_t	meta;
+	char		error[256];
+	mod_pxwm_stream_t stream;
+	byte		magic[4];
+	char		*ents;
+	size_t		len;
+
+	stream.file = file;
+	stream.length = FS_FileLength( file );
+	if( stream.length < (fs_offset_t)sizeof( magic ) || !Mod_PxwmStreamRead( &stream, 0, magic, sizeof( magic ))
+		|| memcmp( magic, "PXWM", 4 ) != 0 )
+		return NULL;
+
+	if( !PXWM_MetaLoadStream( Mod_PxwmStreamRead, &stream, (uint64_t)stream.length, &meta, error, sizeof( error )))
+		return NULL;
+
+	len = Q_strlen( meta.entities );
+	ents = (char *)Z_Calloc( len + 1 );
+	memcpy( ents, meta.entities, len + 1 );
+	PXWM_MetaFree( &meta );
+
+	return ents;
+}
+
 /* Returns an open file if name starts with a valid PXWM magic, otherwise NULL. */
 static file_t *Mod_ProbePxwmFile( const char *name )
 {

@@ -52,6 +52,70 @@ Cmd_ListMaps
 
 =====================================
 */
+// .bsp and .pxwm are maps, a .bsp beside a .pxwm of the same name is the one which loads
+static qboolean Cmd_IsMapFile( const search_t *t, int index )
+{
+	const char *ext = COM_FileExtension( t->filenames[index] );
+	string base, other;
+
+	if( !Q_stricmp( ext, "bsp" )) return true;
+	if( Q_stricmp( ext, "pxwm" )) return false;
+
+	Q_strncpy( base, t->filenames[index], sizeof( base ));
+	COM_StripExtension( base );
+
+	for( int i = 0; i < t->numfilenames; i++ )
+	{
+		if( Q_stricmp( COM_FileExtension( t->filenames[i] ), "bsp" ))
+			continue;
+
+		Q_strncpy( other, t->filenames[i], sizeof( other ));
+		COM_StripExtension( other );
+		if( !Q_stricmp( base, other ))
+			return false;
+	}
+
+	return true;
+}
+
+/*
+=====================================
+Cmd_SearchMaps
+
+Like FS_Search, the pattern is a path without extension. Returns the maps only,
+free the result with Mem_Free.
+=====================================
+*/
+search_t *Cmd_SearchMaps( const char *pattern, int flags )
+{
+	search_t *t = FS_Search( va( "%s.*", pattern ), true, flags );
+	byte *keep;
+	int count = 0;
+
+	if( !t ) return NULL;
+
+	keep = (byte *)Mem_Malloc( host.mempool, t->numfilenames );
+	for( int i = 0; i < t->numfilenames; i++ )
+		keep[i] = Cmd_IsMapFile( t, i );
+
+	for( int i = 0; i < t->numfilenames; i++ )
+	{
+		if( keep[i] )
+			t->filenames[count++] = t->filenames[i];
+	}
+
+	Mem_Free( keep );
+	t->numfilenames = count;
+
+	if( !count )
+	{
+		Mem_Free( t );
+		return NULL;
+	}
+
+	return t;
+}
+
 int Cmd_ListMaps( search_t *t, char *lastmapname, size_t len, qboolean silent )
 {
 	int nummaps = 0;
@@ -66,14 +130,23 @@ int Cmd_ListMaps( search_t *t, char *lastmapname, size_t len, qboolean silent )
 		int		version = 0;
 		string	version_description;
 
-		if( Q_stricmp( ext, "bsp" )) continue;
+		if( Q_stricmp( ext, "bsp" ) && Q_stricmp( ext, "pxwm" )) continue;
 		Q_strncpy( message, "^1error^7", sizeof( message ));
 		compiler[0] = '\0';
 		generator[0] = '\0';
 
 		file_t *f = FS_Open( t->filenames[i], "rb", con_gamemaps.value );
 
-		if( f )
+		if( f && !Q_stricmp( ext, "pxwm" ))
+		{
+			ents = Mod_ReadPxwmEntities( f );
+			if( !ents )
+			{
+				FS_Close( f );
+				continue;
+			}
+		}
+		else if( f )
 		{
 			dlump_t     entities;
 			byte        buf[MAX_SYSPATH] = { 0 }; // 1 kb
@@ -106,38 +179,38 @@ int Cmd_ListMaps( search_t *t, char *lastmapname, size_t len, qboolean silent )
 				ents = (char *)Mem_Calloc( host.mempool, lumplen + 1 );
 				FS_Read( f, ents, lumplen );
 			}
+		}
 
-			if( ents )
+		if( ents )
+		{
+			// if there are entities to parse, a missing message key just
+			// means there is no title, so clear the message string now
+			char	token[2048];
+
+			message[0] = 0; // remove 'error'
+			pfile = ents;
+
+			while(( pfile = COM_ParseFile( pfile, token, sizeof( token ))) != NULL )
 			{
-				// if there are entities to parse, a missing message key just
-				// means there is no title, so clear the message string now
-				char	token[2048];
-
-				message[0] = 0; // remove 'error'
-				pfile = ents;
-
-				while(( pfile = COM_ParseFile( pfile, token, sizeof( token ))) != NULL )
+				if( !Q_strcmp( token, "{" )) continue;
+				else if( !Q_strcmp( token, "}" )) break;
+				else if( !Q_strcmp( token, "message" ))
 				{
-					if( !Q_strcmp( token, "{" )) continue;
-					else if( !Q_strcmp( token, "}" )) break;
-					else if( !Q_strcmp( token, "message" ))
-					{
-						// get the message contents
-						pfile = COM_ParseFile( pfile, message, sizeof( message ));
-					}
-					else if( !Q_strcmp( token, "compiler" ) || !Q_strcmp( token, "_compiler" ))
-					{
-						// get the message contents
-						pfile = COM_ParseFile( pfile, compiler, sizeof( compiler ));
-					}
-					else if( !Q_strcmp( token, "generator" ) || !Q_strcmp( token, "_generator" ))
-					{
-						// get the message contents
-						pfile = COM_ParseFile( pfile, generator, sizeof( generator ));
-					}
+					// get the message contents
+					pfile = COM_ParseFile( pfile, message, sizeof( message ));
 				}
-				Mem_Free( ents );
+				else if( !Q_strcmp( token, "compiler" ) || !Q_strcmp( token, "_compiler" ))
+				{
+					// get the message contents
+					pfile = COM_ParseFile( pfile, compiler, sizeof( compiler ));
+				}
+				else if( !Q_strcmp( token, "generator" ) || !Q_strcmp( token, "_generator" ))
+				{
+					// get the message contents
+					pfile = COM_ParseFile( pfile, generator, sizeof( generator ));
+				}
 			}
+			Mem_Free( ents );
 		}
 
 		if( f ) FS_Close(f);
@@ -163,6 +236,9 @@ int Cmd_ListMaps( search_t *t, char *lastmapname, size_t len, qboolean silent )
 		default:	Q_strncpy( version_description, "??", sizeof( version_description )); break;
 		}
 
+		if( !Q_stricmp( ext, "pxwm" ))
+			Q_strncpy( version_description, "PXWM", sizeof( version_description ));
+
 		if( !silent )
 			Con_Printf( "%16s (%s) ^3%s^7 ^2%s %s^7\n", mapname, version_description, message, compiler, generator );
 		nummaps++;
@@ -187,7 +263,7 @@ static qboolean Cmd_GetMapList( const char *s, char *completedname, int length, 
 
 	// apply con_mapfilter and skip basedir mounted folders when filtering is enabled
 	int search_flags = con_gamemaps.value ? FS_SEARCH_GAMEDIRONLY | FS_SEARCH_SKIP_MOUNTED : 0;
-	search_t *t = FS_Search( va( "maps/%s*.bsp", s ), true, search_flags );
+	search_t *t = Cmd_SearchMaps( va( "maps/%s*", s ), search_flags );
 	if( !t ) return false;
 
 	COM_FileBase( t->filenames[0], matchbuf, sizeof( matchbuf ));
@@ -867,7 +943,7 @@ static qboolean Cmd_CheckMapsList_R( qboolean fRefresh, qboolean onlyingamedir )
 	Q_snprintf( mpfilter, sizeof( mpfilter ), "maps/%s", GI->mp_filter );
 	// don't list maps from basedir's mounted folders (_hd, _lv, _addon, localization)
 	int search_flags = FS_SEARCH_SKIP_MOUNTED | ( onlyingamedir ? FS_SEARCH_GAMEDIRONLY : 0 );
-	search_t *t = FS_Search( "maps/*.bsp", false, search_flags );
+	search_t *t = Cmd_SearchMaps( "maps/*", search_flags );
 
 	if( !t )
 	{
@@ -889,9 +965,6 @@ static qboolean Cmd_CheckMapsList_R( qboolean fRefresh, qboolean onlyingamedir )
 		int		lumpofs = 0, lumplen = 0;
 		string		mapname, message, entfilename;
 
-		if( Q_stricmp( COM_FileExtension( t->filenames[i] ), "bsp" ))
-			continue;
-
 		if( use_filter && Q_stristr( t->filenames[i], mpfilter ))
 			continue;
 
@@ -901,31 +974,44 @@ static qboolean Cmd_CheckMapsList_R( qboolean fRefresh, qboolean onlyingamedir )
 		if( f )
 		{
 			qboolean    have_spawnpoints = false;
+			qboolean    pxwm = !Q_stricmp( COM_FileExtension( t->filenames[i] ), "pxwm" );
 			dlump_t     entities;
 			byte        buf[MAX_SYSPATH] = { 0 };
 
-			fs_offset_t filelen = FS_Read( f, buf, MAX_SYSPATH );
-
-			// check all the lumps and some other errors
-			if( !Mod_TestBmodelLumps( f, t->filenames[i], buf, filelen, true, &entities ))
+			if( pxwm )
 			{
-				FS_Close( f );
-				continue;
+				ents = Mod_ReadPxwmEntities( f );
+				if( !ents )
+				{
+					FS_Close( f );
+					continue;
+				}
 			}
-
-			// after call Mod_TestBmodelLumps we gurantee what map is valid
-			lumpofs = entities.fileofs;
-			lumplen = entities.filelen;
-
-			Q_strncpy( entfilename, t->filenames[i], sizeof( entfilename ));
-			COM_ReplaceExtension( entfilename, ".ent", sizeof( entfilename ));
-			ents = (char *)FS_LoadFile( entfilename, NULL, true );
-
-			if( !ents && lumplen >= 10 )
+			else
 			{
-				FS_Seek( f, lumpofs, SEEK_SET );
-				ents = Z_Calloc( lumplen + 1 );
-				FS_Read( f, ents, lumplen );
+				fs_offset_t filelen = FS_Read( f, buf, MAX_SYSPATH );
+
+				// check all the lumps and some other errors
+				if( !Mod_TestBmodelLumps( f, t->filenames[i], buf, filelen, true, &entities ))
+				{
+					FS_Close( f );
+					continue;
+				}
+
+				// after call Mod_TestBmodelLumps we gurantee what map is valid
+				lumpofs = entities.fileofs;
+				lumplen = entities.filelen;
+
+				Q_strncpy( entfilename, t->filenames[i], sizeof( entfilename ));
+				COM_ReplaceExtension( entfilename, ".ent", sizeof( entfilename ));
+				ents = (char *)FS_LoadFile( entfilename, NULL, true );
+
+				if( !ents && lumplen >= 10 )
+				{
+					FS_Seek( f, lumpofs, SEEK_SET );
+					ents = Z_Calloc( lumplen + 1 );
+					FS_Read( f, ents, lumplen );
+				}
 			}
 
 			if( ents )

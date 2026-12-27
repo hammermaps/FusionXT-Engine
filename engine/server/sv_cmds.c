@@ -235,7 +235,7 @@ static void SV_Maps_f( void )
 		return;
 	}
 
-	search_t *mapList = FS_Search( va( "maps/*%s*.bsp", argStr ), true, FS_SEARCH_GAMEDIRONLY | FS_SEARCH_SKIP_MOUNTED );
+	search_t *mapList = Cmd_SearchMaps( va( "maps/*%s*", argStr ), FS_SEARCH_GAMEDIRONLY | FS_SEARCH_SKIP_MOUNTED );
 
 	if( !mapList )
 	{
@@ -308,9 +308,7 @@ static void SV_NextMap_f( void )
 	char	nextmap[MAX_QPATH];
 	// same filtering as the map list, con_mapfilter can be any float
 	int	search_flags = con_gamemaps.value ? FS_SEARCH_GAMEDIRONLY | FS_SEARCH_SKIP_MOUNTED : 0;
-	search_t	*t = FS_Search( "maps\\*.bsp", true, search_flags ); // only in gamedir
-
-	if( !t ) t = FS_Search( "maps/*.bsp", true, search_flags ); // only in gamedir
+	search_t	*t = Cmd_SearchMaps( "maps/*", search_flags ); // only in gamedir
 
 	if( !t )
 	{
@@ -320,11 +318,6 @@ static void SV_NextMap_f( void )
 
 	for( int i = 0; i < t->numfilenames; i++ )
 	{
-		const char *ext = COM_FileExtension( t->filenames[i] );
-
-		if( Q_stricmp( ext, "bsp" ))
-			continue;
-
 		COM_FileBase( t->filenames[i], nextmap, sizeof( nextmap ));
 		if( Q_stricmp( sv_hostmap.string, nextmap ))
 			continue;

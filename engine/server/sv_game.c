@@ -14,7 +14,6 @@ GNU General Public License for more details.
 */
 
 #include "common.h"
-#include "worldformat/pxwm_meta.h"
 #include "server.h"
 #include "net_encode.h"
 #include "event_flags.h"
@@ -826,22 +825,6 @@ void SV_WriteEntityPatch( const char *filename )
 	FS_Close( f );
 }
 
-typedef struct
-{
-	file_t *file;
-	fs_offset_t length;
-} sv_pxwm_stream_t;
-
-static int SV_PxwmStreamRead( void *userdata, uint64_t offset, void *out, size_t size )
-{
-	sv_pxwm_stream_t *ctx = (sv_pxwm_stream_t *)userdata;
-	if( offset > (uint64_t)ctx->length || size > (uint64_t)ctx->length - offset )
-		return 0;
-	if( FS_Seek( ctx->file, (fs_offset_t)offset, SEEK_SET ) < 0 )
-		return 0;
-	return FS_Read( ctx->file, out, (fs_offset_t)size ) == (fs_offset_t)size;
-}
-
 /*
 ==============
 SV_ReadEntityScript
@@ -867,45 +850,19 @@ static char *SV_ReadEntityScript( const char *filename, int *flags )
 	f = FS_Open( bspfilename, "rb", false );
 	if( !f )
 	{
-		// Native PXWM map fallback for dedicated-server validation. Read only
-		// metadata chunks through the streaming reader instead of loading the
-		// complete world file for a second time.
-		string pxwmfilename;
-		file_t *pxwmfile;
-		byte magic[4];
-		Q_snprintf( pxwmfilename, sizeof( pxwmfilename ), "maps/%s.pxwm", filename );
-		pxwmfile = FS_Open( pxwmfilename, "rb", false );
+		// native PXWM map
+		file_t *pxwmfile = FS_Open( va( "maps/%s.pxwm", filename ), "rb", false );
+
 		if( !pxwmfile )
 			return NULL;
-		if( FS_Read( pxwmfile, magic, sizeof( magic )) != (fs_offset_t)sizeof( magic )
-			|| memcmp( magic, "PXWM", 4 ) != 0 )
-		{
-			FS_Close( pxwmfile );
-			return NULL;
-		}
-		{
-			pxwm_meta_t meta;
-			char error[256];
-			sv_pxwm_stream_t stream;
-			SetBits( *flags, MAP_IS_EXIST );
-			stream.file = pxwmfile;
-			stream.length = FS_FileLength( pxwmfile );
-			if( stream.length <= 0
-				|| !PXWM_MetaLoadStream( SV_PxwmStreamRead, &stream, (uint64_t)stream.length, &meta, error, sizeof( error )))
-			{
-				SetBits( *flags, MAP_INVALID_VERSION );
-				FS_Close( pxwmfile );
-				return NULL;
-			}
-			FS_Close( pxwmfile );
-			{
-				size_t len = strlen( meta.entities );
-				ents = (char *)Z_Calloc( len + 1 );
-				if( ents ) memcpy( ents, meta.entities, len + 1 );
-			}
-			PXWM_MetaFree( &meta );
-			return ents;
-		}
+
+		SetBits( *flags, MAP_IS_EXIST );
+		ents = Mod_ReadPxwmEntities( pxwmfile );
+		if( !ents )
+			SetBits( *flags, MAP_INVALID_VERSION );
+		FS_Close( pxwmfile );
+
+		return ents;
 	}
 
 	SetBits( *flags, MAP_IS_EXIST );
