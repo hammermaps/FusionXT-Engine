@@ -41,7 +41,9 @@ extern poolhandle_t sndpool;
 //====================================================================
 
 #define MAX_DYNAMIC_CHANNELS (60 + NUM_AMBIENTS)
-#define MAX_CHANNELS         (256 + MAX_DYNAMIC_CHANNELS) // Scourge Of Armagon has too many static sounds on hip2m4.bsp
+// every looping sound of a map holds a static channel, also while nobody hears it. That is
+// cheap, the mixer skips those. Large maps have more than a thousand.
+#define MAX_CHANNELS         (2048 + MAX_DYNAMIC_CHANNELS)
 #define MAX_RAW_CHANNELS     48
 #define MAX_RAW_SAMPLES      16384
 #define SND_CLIP_DISTANCE    1000.0f
