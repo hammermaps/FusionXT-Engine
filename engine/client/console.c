@@ -2593,6 +2593,12 @@ void Con_DrawVersion( void )
 	int height = refState.height - charH * 1.05f;
 
 	Con_DrawString( start, height, curbuild, color );
+
+	if( GI && GI->components[0] )
+	{
+		Con_DrawStringLen( GI->components, &stringLen, NULL );
+		Con_DrawString( refState.width - stringLen * 1.05f, height - charH, GI->components, color );
+	}
 }
 
 /*

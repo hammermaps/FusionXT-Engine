@@ -72,6 +72,9 @@ static qboolean FS_WriteGameInfo( const char *filepath, const gameinfo_t *GameIn
 	else if( GameInfo->version != 0.0f )
 		FS_Printf( f, "version\t\t%g\n", GameInfo->version );
 
+	if( GameInfo->components[0] )
+		FS_Printf( f, "components\t\t\"%s\"\n", GameInfo->components );
+
 	if( GameInfo->size != 0 )
 		FS_Printf( f, "size\t\t%zu\n", GameInfo->size );
 
@@ -330,6 +333,10 @@ static void FS_ParseGenericGameInfo( gameinfo_t *GameInfo, const char *buf, cons
 			pfile = COM_ParseFile( pfile, token, sizeof( token ));
 			GameInfo->version = Q_atof( token );
 			Q_strncpy( GameInfo->version_string, token, sizeof( GameInfo->version_string ));
+		}
+		else if( !Q_stricmp( token, "components" ))
+		{
+			pfile = COM_ParseFile( pfile, GameInfo->components, sizeof( GameInfo->components ));
 		}
 		// valid for both
 		else if( !Q_stricmp( token, "size" ))
