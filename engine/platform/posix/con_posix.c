@@ -16,7 +16,7 @@ GNU General Public License for more details.
 #include "platform/platform.h"
 #include "utflib.h"
 
-#if !XASH_MOBILE_PLATFORM && !XASH_LOW_MEMORY
+#if !XASH_LOW_MEMORY
 // use with caution, running engine in Qt Creator may cause a freeze in read() call
 // I have never encountered this bug anywhere else, so still enable by default
 #include <sys/select.h>
@@ -435,4 +435,4 @@ char *Posix_Input( void )
 
 	return NULL;
 }
-#endif // !XASH_MOBILE_PLATFORM && !XASH_LOW_MEMORY
+#endif // !XASH_LOW_MEMORY

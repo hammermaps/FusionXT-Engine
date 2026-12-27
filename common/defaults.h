@@ -39,10 +39,6 @@ SETUP BACKENDS DEFINITIONS
 		#define XASH_INPUT     INPUT_EVDEV
 		#define XASH_SOUND     SOUND_ALSA
 		#define XASH_USE_EVDEV 1
-	#elif XASH_PS4 // the video, sound and input are ours, see engine/platform/ps4
-		#define XASH_VIDEO     VIDEO_PS4
-		#define XASH_INPUT     INPUT_PS4
-		#define XASH_SOUND     SOUND_PS4
 	#endif
 #endif // !XASH_DEDICATED
 
@@ -50,14 +46,10 @@ SETUP BACKENDS DEFINITIONS
 // select messagebox implementation
 //
 #ifndef XASH_MESSAGEBOX
-	#if XASH_SAILFISH && !XASH_DEDICATED // SDL2 needs zenity or kdialog there
-		#define XASH_MESSAGEBOX MSGBOX_SAILFISH
-	#elif XASH_SDL >= 2 && !XASH_NSWITCH // SDL2 messageboxes are not available on NSW
+	#if XASH_SDL >= 2 // SDL2 messageboxes are not available on NSW
 		#define XASH_MESSAGEBOX MSGBOX_SDL
 	#elif XASH_WIN32
 		#define XASH_MESSAGEBOX MSGBOX_WIN32
-	#elif XASH_NSWITCH
-		#define XASH_MESSAGEBOX MSGBOX_NSWITCH
 	#else // !XASH_WIN32
 		#define XASH_MESSAGEBOX MSGBOX_STDERR
 	#endif // !XASH_WIN32
@@ -71,8 +63,6 @@ SETUP BACKENDS DEFINITIONS
 		#define XASH_TIMER TIMER_SDL
 	#elif XASH_WIN32
 		#define XASH_TIMER TIMER_WIN32
-	#elif XASH_PS4
-		#define XASH_TIMER TIMER_PS4
 	#else // !XASH_WIN32
 		#define XASH_TIMER TIMER_POSIX
 	#endif // !XASH_WIN32
@@ -127,22 +117,7 @@ Default build-depended cvar and constant values
 	// set up windowed by default on Windows to avoid problems with
 	// Xbox Game Bar
 	#define DEFAULT_FULLSCREEN   "0"
-#elif XASH_NSWITCH
-	#define DEFAULT_TOUCH_ENABLE "1"
-	#define DEFAULT_M_IGNORE     "1"
-	#define DEFAULT_MODE_WIDTH   1280
-	#define DEFAULT_MODE_HEIGHT  720
-	#define DEFAULT_ALLOWCONSOLE 1
-#elif XASH_PS4
-	#define DEFAULT_ALLOWCONSOLE 1
-#elif XASH_SAILFISH
-	#define DEFAULT_TOUCH_ENABLE "1"
-	#define DEFAULT_M_IGNORE     "1"
-	#define DEFAULT_VID_ROTATE   "1" // picks the landscape orientation the compositor rotates our window to
-#elif XASH_MOBILE_PLATFORM
-	#define DEFAULT_TOUCH_ENABLE "1"
-	#define DEFAULT_M_IGNORE     "1"
-#endif // !XASH_MOBILE_PLATFORM && !XASH_NSWITCH
+#endif // XASH_WIN32
 
 // Defaults
 #ifndef DEFAULT_TOUCH_ENABLE
@@ -179,13 +154,7 @@ Default build-depended cvar and constant values
 
 
 #ifndef DEFAULT_ACCELERATED_RENDERER
-	#if XASH_MOBILE_PLATFORM
-		#define DEFAULT_ACCELERATED_RENDERER "gles1"
-	#elif XASH_IOS
-		#define DEFAULT_ACCELERATED_RENDERER "gles2"
-	#else // !XASH_MOBILE_PLATFORM
 		#define DEFAULT_ACCELERATED_RENDERER "gl"
-	#endif // !XASH_MOBILE_PLATFORM
 #endif // DEFAULT_ACCELERATED_RENDERER
 
 #ifndef DEFAULT_SOFTWARE_RENDERER

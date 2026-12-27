@@ -95,43 +95,6 @@ int Posix_GetNetDeviceAddresses( uint64_t *addresses, int max )
 	closedir( dir );
 	return count;
 }
-#elif XASH_APPLE || XASH_FREEBSD || XASH_NETBSD || XASH_OPENBSD
-#include <sys/types.h>
-#include <sys/socket.h>
-#include <ifaddrs.h>
-#include <net/if.h>
-#include <net/if_dl.h>
-
-int Posix_GetNetDeviceAddresses( uint64_t *addresses, int max )
-{
-	struct ifaddrs *ifaddr;
-	int count = 0;
-
-	if( getifaddrs( &ifaddr ) < 0 )
-		return 0;
-
-	for( struct ifaddrs *ifa = ifaddr; ifa != NULL && count < max; ifa = ifa->ifa_next )
-	{
-		if( !ifa->ifa_addr || ifa->ifa_addr->sa_family != AF_LINK )
-			continue;
-
-		if( FBitSet( ifa->ifa_flags, IFF_LOOPBACK | IFF_POINTOPOINT ))
-			continue;
-
-		const struct sockaddr_dl *sdl = (const struct sockaddr_dl *)ifa->ifa_addr;
-
-		if( sdl->sdl_alen != 6 )
-			continue;
-
-		const byte *mac = (const byte *)LLADDR( sdl );
-
-		addresses[count] = ((uint64_t)mac[0] << 40) | ((uint64_t)mac[1] << 32) | ((uint64_t)mac[2] << 24) | ((uint64_t)mac[3] << 16) | ((uint64_t)mac[4] << 8) | (uint64_t)mac[5];
-		count++;
-	}
-
-	freeifaddrs( ifaddr );
-	return count;
-}
 #else
 int Posix_GetNetDeviceAddresses( uint64_t *addresses, int max )
 {

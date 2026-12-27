@@ -52,13 +52,6 @@ typedef enum
 
 platform_orientation_t Platform_GetDisplayOrientation( void );
 
-#if XASH_IOS
-const char *IOS_GetDocsDir( void );
-const char *IOS_GetExecDir( void );
-void IOS_GetWindowInsets( void *window, float insets[4] );
-void IOS_PrepareView( void );
-qboolean IOS_Vibrate( float time, int low_freq, int high_freq );
-#endif // XASH_IOS
 
 #if XASH_WIN32 || XASH_LINUX
 #define XASH_PLATFORM_HAVE_STATUS 1
@@ -67,7 +60,7 @@ qboolean IOS_Vibrate( float time, int low_freq, int high_freq );
 #endif
 
 // walks the direct dependency list of a game library image loaded from disk
-#if XASH_LIB == LIB_STATIC || XASH_IOS || XASH_NSWITCH || XASH_PS4
+#if XASH_LIB == LIB_STATIC
 static inline qboolean Platform_CheckLibraryDirectDependency( const byte *data, size_t size, const char *depname )
 {
 	return false;
@@ -90,9 +83,6 @@ void Posix_ConsolePrintEnd( const char *msg );
 int Posix_GetNetDeviceAddresses( uint64_t *addresses, int max );
 #endif
 
-#if XASH_OSX
-qboolean Apple_GetSerialNumber( char *out, size_t size );
-#endif
 
 #if XASH_SDL
 void SDLash_Init( void );
@@ -102,21 +92,6 @@ qboolean SDLash_GyroIsAvailable( void );
 #endif
 
 
-#if XASH_SAILFISH && !XASH_DEDICATED
-void Sailfish_Init( void );
-void Sailfish_Shutdown( void );
-void Sailfish_SetActive( qboolean active );
-void Sailfish_RunEvents( void );
-void Sailfish_EnableTextInput( qboolean enable, int x, int y, int w, int h );
-void Sailfish_SuspendTextInput( qboolean suspend );
-void Sailfish_ShutdownTextInput( void );
-void Sailfish_SetOrientation( int rotate );
-int Sailfish_OrientationAngle( void );
-void Sailfish_KeepWindowSize( int *width, int *height, int *render_w, int *render_h );
-void Sailfish_GetDisplayOffset( int *x, int *y );
-void Sailfish_SetTextInputArea( int y, int h );
-void Sailfish_MapTouch( int64_t device, float *x, float *y, float *dx, float *dy );
-#endif
 
 #if XASH_WIN32
 double Win32_GetCPUTime( void );
@@ -144,28 +119,8 @@ static inline double Platform_GetCPUTime( void )
 #endif
 }
 
-#if XASH_NSWITCH
-void NSwitch_Init( void );
-void NSwitch_Shutdown( void );
-#endif
 
 
-#if XASH_PS4
-void PS4_Init( void );
-void PS4_Shutdown( void );
-qboolean PS4_GetBasePath( char *buf, const size_t buflen );
-int PS4_GetArgv( int in_argc, char **in_argv, char ***out_argv );
-int PS4_RunOnBigStack( int ( *func )( void *arg ), void *arg );
-void PS4_Log( const char *fmt, ... ) FORMAT_CHECK( 1 );
-void PS4_KbmInit( void );
-void PS4_KbmUpdate( void );
-void PS4_KbmShutdown( void );
-qboolean PS4_KeyboardActive( void );
-void PS4_InitKeyboard( void );
-qboolean PS4_PackageLibraryExists( const char *name );
-void PS4_FramePresented( void );
-void PS4_AllowHideSplash( void );
-#endif
 
 
 #if XASH_LINUX
@@ -187,43 +142,29 @@ static inline void Platform_Init( qboolean con_showalways )
 	SDLash_Init( );
 #endif
 
-#if XASH_POSIX && !XASH_MOBILE_PLATFORM && !XASH_LOW_MEMORY
+#if XASH_POSIX && !XASH_LOW_MEMORY
 	// after SDL, so it can install its Ctrl-C handler first
 	Posix_InitConsole( );
 #endif
 
-#if XASH_NSWITCH
-	NSwitch_Init( );
-#elif XASH_PS4
-	PS4_Init( );
-#elif XASH_WIN32
+#if XASH_WIN32
 	Win32_Init( con_showalways );
 #elif XASH_LINUX
 	Linux_Init( );
 #endif
 
-#if XASH_SAILFISH && !XASH_DEDICATED
-	Sailfish_Init( );
-#endif
 }
 
 static inline void Platform_Shutdown( void )
 {
-#if XASH_SAILFISH && !XASH_DEDICATED
-	Sailfish_Shutdown( );
-#endif
 
-#if XASH_NSWITCH
-	NSwitch_Shutdown( );
-#elif XASH_PS4
-	PS4_Shutdown( );
-#elif XASH_WIN32
+#if XASH_WIN32
 	Win32_Shutdown( );
 #elif XASH_LINUX
 	Linux_Shutdown( );
 #endif
 
-#if XASH_POSIX && !XASH_MOBILE_PLATFORM && !XASH_LOW_MEMORY
+#if XASH_POSIX && !XASH_LOW_MEMORY
 	Posix_ShutdownConsole( );
 #endif
 
@@ -270,7 +211,7 @@ static inline qboolean Platform_NanoSleep( int nsec )
 #endif
 }
 
-#if XASH_WIN32 || XASH_FREEBSD || XASH_NETBSD || XASH_OPENBSD || XASH_LINUX || XASH_APPLE
+#if XASH_WIN32 || XASH_LINUX
 void Sys_SetupCrashHandler( const char *argv0 );
 void Sys_RestoreCrashHandler( void );
 #else
@@ -285,11 +226,6 @@ static inline void Sys_RestoreCrashHandler( void )
 
 static inline qboolean Platform_LibraryExists( const char *name, qboolean gamedironly )
 {
-#if XASH_PS4
-	// game libraries can be shipped in the package, see lib_ps4.c
-	if( PS4_PackageLibraryExists( name ))
-		return true;
-#endif
 	// FIXME: use FS_FindLibrary
 	return g_fsapi.FileExists( name, gamedironly );
 }
@@ -302,7 +238,7 @@ static inline qboolean Platform_LibraryExists( const char *name, qboolean gamedi
 
 ==============================================================================
 */
-#if XASH_SDL >= 2 || XASH_PS4
+#if XASH_SDL >= 2
 void Platform_Vibrate( float life, char flags ); // left for compatibility
 void Platform_Vibrate2( float time, int low_freq, int high_freq, uint flags );
 #else
@@ -330,13 +266,6 @@ void Platform_SetClipboardText( const char *buffer );
 static inline void Platform_PreCreateMove( void ) { }
 static inline int Platform_GetClipboardText( char *buffer, size_t size ) { return 0; }
 static inline void Platform_SetClipboardText( const char *buffer ) { }
-#if XASH_PS4 // platform/ps4/kbm_ps4.c
-void Platform_SetCursorType( VGUI_DefaultCursor type );
-void GAME_EXPORT Platform_GetMousePos( int *x, int *y );
-void GAME_EXPORT Platform_SetMousePos( int x, int y );
-qboolean Platform_GetMouseGrab( void );
-void Platform_SetMouseGrab( qboolean enable );
-#else
 static inline void Platform_SetCursorType( VGUI_DefaultCursor type ) { }
 static inline void GAME_EXPORT Platform_SetMousePos( int x, int y ) { }
 static inline void Platform_SetMouseGrab( qboolean enable ) { }
@@ -346,27 +275,15 @@ static inline void GAME_EXPORT Platform_GetMousePos( int *x, int *y )
 	if( x ) *x = 0;
 	if( y ) *y = 0;
 }
-#endif // XASH_PS4
 #endif // XASH_SDL
 
 // the platform without a cursor of its own draws it after everything else
-#if XASH_PS4
-void Platform_DrawCursor( void );
-#else
 static inline void Platform_DrawCursor( void ) { }
-#endif
 
 // platforms that can't detect a mouse assume it's there
-#if XASH_PS4
-qboolean Platform_MouseConnected( void );
-#else
 static inline qboolean Platform_MouseConnected( void ) { return true; }
-#endif
 
 #if XASH_SDL
-void Platform_RunEvents( void );
-void Platform_MouseMove( float *x, float *y );
-#elif XASH_PS4 // the gamepad, keyboard and mouse are polled in Platform_RunEvents
 void Platform_RunEvents( void );
 void Platform_MouseMove( float *x, float *y );
 #else
@@ -380,7 +297,7 @@ static inline void Platform_MouseMove( float *x, float *y )
 
 // rect is the area where the text is edited, in render coordinates, so the platform
 // might keep it visible when it shows the on-screen keyboard over the game
-#if XASH_SDL >= 2 || XASH_USE_EVDEV || XASH_PS4
+#if XASH_SDL >= 2 || XASH_USE_EVDEV
 void Platform_EnableTextInput( qboolean enable, int x, int y, int w, int h );
 #else
 static inline void Platform_EnableTextInput( qboolean enable, int x, int y, int w, int h ) { }
@@ -395,7 +312,7 @@ int Platform_TranslateKeyLayout( int keynum );
 static inline int Platform_TranslateKeyLayout( int keynum ) { return keynum; }
 #endif
 
-#if XASH_SDL >= 2 || XASH_PS4
+#if XASH_SDL >= 2
 int Platform_JoyInit( void ); // returns number of connected gamepads, negative if error
 void Platform_JoyShutdown( void );
 void Platform_CalibrateGamepadGyro( void );
@@ -418,7 +335,7 @@ static inline char *Platform_Input( void )
 {
 #if XASH_WIN32
 	return Wcon_Input();
-#elif XASH_POSIX && !XASH_MOBILE_PLATFORM && !XASH_LOW_MEMORY
+#elif XASH_POSIX && !XASH_LOW_MEMORY
 	return Posix_Input();
 #else
 	return NULL;
@@ -428,14 +345,14 @@ static inline char *Platform_Input( void )
 // hide and redraw the terminal input line around stdout prints
 static inline void Platform_ConsolePrintBegin( void )
 {
-#if XASH_POSIX && !XASH_MOBILE_PLATFORM && !XASH_LOW_MEMORY
+#if XASH_POSIX && !XASH_LOW_MEMORY
 	Posix_ConsolePrintBegin();
 #endif
 }
 
 static inline void Platform_ConsolePrintEnd( const char *msg )
 {
-#if XASH_POSIX && !XASH_MOBILE_PLATFORM && !XASH_LOW_MEMORY
+#if XASH_POSIX && !XASH_LOW_MEMORY
 	Posix_ConsolePrintEnd( msg );
 #endif
 }
@@ -571,11 +488,7 @@ void Platform_GetWindowInsets( void *window, float insets[4] );
 #else
 static inline void Platform_GetWindowInsets( void *window, float insets[4] )
 {
-#if XASH_IOS && XASH_SDL == 2
-	IOS_GetWindowInsets( window, insets );
-#else
 	insets[0] = insets[1] = insets[2] = insets[3] = 0.0f;
-#endif
 }
 #endif
 

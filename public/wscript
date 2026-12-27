@@ -127,9 +127,7 @@ def configure(conf):
 			check_libc_extension(STRNLEN_TEST, 'strnlen', 'HAVE_STRNLEN'),
 		]
 
-		# musl's tgmath.h from OpenOrbis toolchain makes clang pick complex functions
-		if conf.env.DEST_OS != 'ps4':
-			checks.insert(0, check_libc_extension(TGMATH_H_TEST, 'tgmath.h', 'HAVE_TGMATH_H'))
+		checks.insert(0, check_libc_extension(TGMATH_H_TEST, 'tgmath.h', 'HAVE_TGMATH_H'))
 
 		conf.multicheck(*checks)
 

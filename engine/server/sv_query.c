@@ -52,8 +52,6 @@ static void SV_SourceQuery_Details( netadr_t from )
 	MSG_WriteByte( &buf, Host_IsDedicated( ) ? 'd' : 'l' );
 #if XASH_WIN32
 	MSG_WriteByte( &buf, 'w' );
-#elif XASH_APPLE
-	MSG_WriteByte( &buf, 'm' );
 #else
 	MSG_WriteByte( &buf, 'l' );
 #endif

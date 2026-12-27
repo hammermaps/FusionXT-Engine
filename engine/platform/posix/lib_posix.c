@@ -18,12 +18,7 @@ GNU General Public License for more details.
 #include "platform/platform.h"
 #if XASH_LIB == LIB_POSIX
 
-#if XASH_NSWITCH
-	#define SOLDER_LIBDL_COMPAT
-	#include <solder.h>
-#else
 	#include <dlfcn.h>
-#endif
 
 #include "common.h"
 #include "library.h"
@@ -60,7 +55,6 @@ int dladdr( const void *addr, Dl_info *info )
 }
 #endif // XASH_NO_LIBDL
 
-#if !XASH_APPLE && !XASH_NSWITCH
 /*
 =============================================================================
 
@@ -271,7 +265,6 @@ qboolean Platform_CheckLibraryDirectDependency( const byte *data, size_t size, c
 
 	return false;
 }
-#endif // !XASH_APPLE && !XASH_NSWITCH
 
 void *COM_LoadLibrary( const char *dllname, int build_ordinals_table, qboolean directpath )
 {

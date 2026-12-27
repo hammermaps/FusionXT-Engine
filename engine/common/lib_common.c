@@ -158,8 +158,6 @@ static void COM_GenerateServerLibraryPath( const char *alt_dllname, char *out, s
 
 #if XASH_WIN32
 	Q_strncpy( temp, GI->game_dll, sizeof( temp ));
-#elif XASH_APPLE
-	Q_strncpy( temp, GI->game_dll_osx, sizeof( temp ));
 #else
 	Q_strncpy( temp, GI->game_dll_linux, sizeof( temp ));
 #endif

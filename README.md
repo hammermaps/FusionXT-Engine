@@ -57,7 +57,7 @@ If you like Xash3D FWGS, consider supporting individual engine maintainers. By s
 
 ## Fork features
 * Steam Half-Life (HLSDK 2.5) support.
-* Crossplatform and modern compilers support: supports Windows, Linux & BSD on 64-bit x86 & ARM and [many more](Documentation/ports.md).
+* Crossplatform and modern compilers support: supports Windows and Linux on 64-bit CPUs.
 * Better multiplayer: multiple master servers, headless dedicated server, voice chat, [GoldSrc protocol support](Documentation/goldsrc-protocol-support.md) and IPv6 support.
 * Multiple renderers support: OpenGL, GLESv1, GLESv2 and Software.
 * Advanced virtual filesystem: `.pk3` and `.pk3dir` support, compatibility with GoldSrc FS module, fast case-insensitivity emulation for crossplatform.
@@ -117,16 +117,6 @@ This repository contains our fork of HLSDK and restored source code for Half-Lif
 
 * Clone this repostory: `$ git clone --recursive https://github.com/FWGS/xash3d-fwgs`.
 
-#### iOS/iPadOS
-* Install Xcode from the appstore.
-
-* Clone the SDL3 repo `$ git clone https://github.com/libsdl-org/SDL.git` and build `SDL3.xcframework` with `$ xcodebuild -target SDL3.xcframework -configuration Release` in `SDL/Xcode/SDL`.
-
-* Clone this repository: `$ git clone --recursive https://github.com/FWGS/xash3d-fwgs`.
-* Check out nanogl, it isn't checked out by default: `$ git submodule update --init --checkout 3rdparty/nanogl`.
-
-* Checkout iOS dependencies: `$ git submodule update --init --checkout 3rdparty/zsign 3rdparty/openssl`
-
 ### Building
 #### Windows (Visual Studio)
 0) Open command line.
@@ -141,12 +131,6 @@ This repository contains our fork of HLSDK and restored source code for Half-Lif
 1) Configure build: `./waf configure`.
 2) Compile: `./waf build`.
 3) Install: `./waf install --destdir=/path/to/any/output/directory`.
-
-#### iOS/iPadOS (MacOS only)
-0) (optional) Examine which build options are available: `./waf --help`.
-1) Copy your compiled SDL3.xcframework to the repository's root directory
-2) Add your game dylibs to `build/ios/libs/(gamedir)/(dlls/cl_dlls)` if desired (`scripts/ios/buildhlsdk.sh` builds hlsdk and puts its dylibs there)
-3) Open the xcode project in `ios` and build it, an ipa file will be created at build/xash3d.ipa if successful
 
 ### Running tests
 

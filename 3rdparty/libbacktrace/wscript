@@ -62,9 +62,6 @@ def options(opt):
 
 def configure(conf):
 	# add unsupported platforms here
-	if conf.env.DEST_OS in ['nswitch', 'ps4']:
-		conf.env.DISABLE_LIBBACKTRACE = True
-		return
 
 	# win32 has it's own dbghelp-based backtrace, that's why we ship PDBs
 	if conf.env.COMPILER_CC == 'msvc':

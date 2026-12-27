@@ -320,11 +320,6 @@ build-*
 *.includes
 *.files
 
-# ios
-ios/cl_dlls/*
-ios/dlls/*
-ios/*.framework
-scripts/ios/mod-build
 
 # Waf
 build_current
@@ -369,7 +364,6 @@ cmake-build-*
 3rdparty/SDL
 3rdparty/hlsdk-portable
 3rdparty/ffmpeg
-!scripts/build-ninja.py
 
 # slop
 CLAUDE.md

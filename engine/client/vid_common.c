@@ -146,16 +146,6 @@ void VID_SetDisplayTransform( int *render_w, int *render_h )
 	if( rotate < REF_ROTATE_NONE || rotate > REF_ROTATE_CCW )
 		rotate = REF_ROTATE_NONE;
 
-#if XASH_SAILFISH
-	// only landscape and inverted landscape make sense on a phone
-	if( rotate != REF_ROTATE_CW && rotate != REF_ROTATE_CCW )
-		rotate = REF_ROTATE_CW;
-
-	// the compositor rotates the window itself, it has to know the orientation to put the keyboard right anyway
-	Sailfish_SetOrientation( rotate );
-	Sailfish_GetDisplayOffset( &offset_x, &offset_y );
-	rotate = REF_ROTATE_NONE;
-#endif // XASH_SAILFISH
 
 	if( ref.dllFuncs.R_SetDisplayTransform( rotate, offset_x, offset_y, 1.0f, 1.0f ))
 	{

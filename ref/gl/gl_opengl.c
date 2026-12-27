@@ -632,12 +632,7 @@ defined just for nanogl/glwes, so it don't link to SDL2 directly, nor use dlsym
 */
 void GAME_EXPORT *GL_GetProcAddress( const char *name )
 {
-#if XASH_PS4
-	// OpenGL is implemented by the renderer itself, the engine only has the device
-	return GNM_ShimGetProcAddress( name );
-#else
 	return gEngfuncs.GL_GetProcAddress( name );
-#endif
 }
 
 /*
@@ -1082,10 +1077,6 @@ static void GL_InitExtensionsBigGL( void )
 	if( glw_state.extended )
 		GL_CheckExtension( "GL_ARB_debug_output", debugoutputfuncs, ARRAYSIZE( debugoutputfuncs ), "gl_debug_output", GL_DEBUG_OUTPUT, 0 );
 
-#if XASH_PS4
-	// gnm_shim implements only GL1.1 functions that are used
-	GL_SetExtension( GL_OPENGL_110, true );
-#endif
 #if !XASH_GLES && !XASH_GL_STATIC
 	if( gEngfuncs.Sys_CheckParm( "-gl2shim" ))
 		GL2_ShimInit();
@@ -1289,12 +1280,6 @@ static void R_CheckVBO( void )
 	if( glConfig.max_texture_units < 3 )
 		disable = true;
 
-#if XASH_MOBILE_PLATFORM
-	// VideoCore4 drivers have a problem with mixing VBO and client arrays
-	// Disable it, as there is no suitable workaround here
-	if( Q_stristr( glConfig.renderer_string, "VideoCore IV" ) || Q_stristr( glConfig.renderer_string, "vc4" ) )
-		disable = true;
-#endif
 
 	// we do not want to write vbo code that does not use multitexture
 	if( !GL_Support( GL_ARB_VERTEX_BUFFER_OBJECT_EXT ) || !GL_Support( GL_ARB_MULTITEXTURE ) || glConfig.max_texture_units < 2 )
@@ -1393,9 +1378,6 @@ void R_Shutdown( void )
 	close_gl4es();
 #endif // XASH_GL4ES
 
-#if XASH_PS4
-	GNM_ShimShutdown();
-#endif
 
 	// shut down OS specific OpenGL stuff like contexts, etc.
 	gEngfuncs.R_Free_Video();
@@ -1612,12 +1594,6 @@ void GL_OnContextCreated( void )
 	int colorBits[3];
 #if XASH_NANOGL
 	nanoGL_Init();
-#endif
-#if XASH_PS4
-	void *gnm = NULL;
-
-	if( gEngfuncs.R_GetWindowHandle( &gnm, REF_WINDOW_TYPE_GNM ) != REF_WINDOW_TYPE_GNM || !GNM_ShimInit( gnm ))
-		gEngfuncs.Host_Error( "%s: can't initialize OpenGL over GNM\n", __func__ );
 #endif
 
 	gEngfuncs.GL_GetAttribute( REF_GL_RED_SIZE, &colorBits[0] );

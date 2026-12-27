@@ -1031,9 +1031,7 @@ void GAME_EXPORT Key_SetKeyDest( int key_dest )
 		break;
 	case key_console:
 		cls.key_dest = key_console;
-#if !XASH_NSWITCH // if we don't disable this, pops up the keyboard during load
 		Key_EnableTextInput( true, false );
-#endif
 		break;
 	case key_message:
 		cls.key_dest = key_message;

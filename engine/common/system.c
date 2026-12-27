@@ -40,9 +40,6 @@ GNU General Public License for more details.
 #include <process.h>
 #endif
 
-#if XASH_NSWITCH
-#include <switch.h>
-#endif
 
 
 #include "menu_int.h" // _UPDATE_PAGE macro
@@ -176,7 +173,7 @@ const char *Sys_GetCurrentUser( void )
 		WideCharToMultiByte( CP_UTF8, 0, sw_userName, -1, s_userName, sizeof( s_userName ), NULL, NULL );
 		return s_userName;
 	}
-#elif XASH_POSIX && !XASH_NSWITCH
+#elif XASH_POSIX
 	static string username;
 	struct passwd *pw = getpwuid( geteuid( ));
 
@@ -596,15 +593,9 @@ Returns true if execv-like syscall is available
 */
 qboolean Sys_CanRestart( void )
 {
-#if XASH_NSWITCH
-	return true;
-#elif XASH_IOS
-	return false;
-#else
 	int exelen = wai_getExecutablePath( NULL, 0, NULL );
 
 	return exelen > 0;
-#endif
 }
 
 /*
@@ -668,25 +659,6 @@ qboolean Sys_NewInstance( const char *gamedir, const char *finalmsg )
 	char **newargs = calloc( host.argc + 4, sizeof( *newargs ));
 	int count = Sys_NewInstanceArgs( newargs, host.argc, host.argv, gamedir );
 
-#if XASH_NSWITCH
-	char cmdline[4096] = "";
-	const char *exe = host.argv[0]; // arg 0 is always the full NRO path
-
-	for( int i = 0; i < count; i++ )
-	{
-		if( i > 0 )
-			Q_strncat( cmdline, " ", sizeof( cmdline ));
-		Q_strncat( cmdline, newargs[i], sizeof( cmdline ));
-	}
-
-	// just restart the entire thing
-	printf( "envSetNextLoad exe: `%s`\n", exe );
-	printf( "envSetNextLoad argv:\n`%s`\n", cmdline );
-
-	Host_ShutdownWithReason( finalmsg );
-	envSetNextLoad( exe, cmdline );
-	exit( 0 );
-#else
 	char *exe = NULL;
 
 	Host_ShutdownWithReason( finalmsg );
@@ -708,7 +680,6 @@ qboolean Sys_NewInstance( const char *gamedir, const char *finalmsg )
 		free( newargs[i] );
 	free( newargs );
 	free( exe );
-#endif
 
 	return false;
 }

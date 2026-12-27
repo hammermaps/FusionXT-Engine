@@ -512,9 +512,6 @@ static int ID_CheckWMIC( bloomfilter_t value, const wchar_t *cmdline )
 #endif
 
 
-#if XASH_IOS
-char *IOS_GetUDID( void );
-#endif
 
 
 static bloomfilter_t ID_GenerateRawId( void )
@@ -529,27 +526,12 @@ static bloomfilter_t ID_GenerateRawId( void )
 	count += ID_ProcessCPUInfo( &value );
 	count += ID_ProcessFiles( &value, "/sys/block", "device/cid" );
 #endif
-#if XASH_OSX
-	char buf[64];
-
-	if( Apple_GetSerialNumber( buf, sizeof( buf )))
-	{
-		value |= BloomFilter_ProcessStr( buf );
-		count++;
-	}
-#endif
 #if XASH_POSIX
 	count += ID_ProcessNetDevices( &value );
 #endif
 #if XASH_WIN32
 	count += ID_ProcessWMIC( &value, L"wmic path win32_physicalmedia get SerialNumber " );
 	count += ID_ProcessWMIC( &value, L"wmic bios get serialnumber " );
-#endif
-#if XASH_IOS
-	{
-		value |= BloomFilter_ProcessStr(IOS_GetUDID());
-		count ++;
-	}
 #endif
 	return value;
 }
@@ -572,16 +554,6 @@ static uint ID_CheckRawId( bloomfilter_t filter )
 		count += (filter & value) == value;
 #endif
 
-#if XASH_OSX
-	char buf[64];
-
-	if( Apple_GetSerialNumber( buf, sizeof( buf )))
-	{
-		value = BloomFilter_ProcessStr( buf );
-		count += (filter & value) == value;
-		value = 0;
-	}
-#endif
 
 #if XASH_POSIX
 	count += ID_CheckNetDevices( filter );
@@ -592,13 +564,6 @@ static uint ID_CheckRawId( bloomfilter_t filter )
 	count += ID_CheckWMIC( filter, L"wmic bios get serialnumber" );
 #endif
 
-#if XASH_IOS
-	{
-		value = BloomFilter_ProcessStr(IOS_GetUDID());
-		count += (filter & value) == value;
-		value = 0;
-	}
-#endif
 #if 0
 	Msg( "%s: %d\n", __func__, count );
 #endif

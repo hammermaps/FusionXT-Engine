@@ -2393,12 +2393,7 @@ static void Con_DrawSolidConsole( int lines )
 	fraction = lines / (float)refState.height;
 	color[3] = Q_min( fraction * 2.0f, 1.0f ) * 255; // fadeout version number
 
-#if XASH_MOBILE_PLATFORM
-	// the top of the screen might be hidden by the on-screen keyboard panning
-	Con_DrawString( start, safe.bottom - charH, curbuild, color );
-#else
 	Con_DrawString( start, safe.top, curbuild, color );
-#endif
 
 	// draw the text
 	con.draw_lastline = -1;

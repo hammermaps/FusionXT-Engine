@@ -22,11 +22,7 @@ GNU General Public License for more details.
 
 static const int g_button_mapping[] =
 {
-#if XASH_NSWITCH // devkitPro/SDL has inverted Nintendo layout for SDL_GameController
-	K_B_BUTTON, K_A_BUTTON, K_Y_BUTTON, K_X_BUTTON,
-#else
 	K_A_BUTTON, K_B_BUTTON, K_X_BUTTON, K_Y_BUTTON,
-#endif
 	K_BACK_BUTTON, K_MODE_BUTTON, K_START_BUTTON,
 	K_LSTICK, K_RSTICK,
 	K_L1_BUTTON, K_R1_BUTTON,

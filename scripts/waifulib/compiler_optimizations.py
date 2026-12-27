@@ -260,19 +260,6 @@ def get_optimization_flags(conf):
 		linkflags+= [conf.get_flags_by_compiler(PROFILE_USE_LINKFLAGS, conf.env.COMPILER_CC)[0] % conf.options.PROFILE_USE]
 		cflags   += [conf.get_flags_by_compiler(PROFILE_USE_CFLAGS, conf.env.COMPILER_CC)[0] % conf.options.PROFILE_USE]
 
-	if conf.env.DEST_OS == 'nswitch':
-		if conf.options.BUILD_TYPE == 'debug':
-			# enable remote debugger
-			cflags.append('-DNSWITCH_DEBUG')
-		# this port don't have stack printing support
-		cflags.remove('-fasynchronous-unwind-tables')
-	elif conf.env.DEST_OS == 'psvita':
-		# this optimization is broken in vitasdk
-		cflags.append('-fno-optimize-sibling-calls')
-		# remove fvisibility to allow everything to be exported by default
-		cflags.remove('-fvisibility=hidden')
-		# this port don't have stack printing support
-		cflags.remove('-fasynchronous-unwind-tables')
 
 	if conf.env.DEST_CPU == 'riscv' and conf.env.DEST_OS == 'linux' and conf.options.BUILD_TYPE in ['release', 'fast']:
 		# try to guess better flags, as march=native is not supported in my toolchain yet
@@ -295,7 +282,7 @@ def get_optimization_flags(conf):
 		# might enable this for release/fast/fastnative builds in the future
 		cflags = ['-gline-tables-only' if flag.startswith('-g') else flag for flag in cflags]
 
-	if conf.env.COMPILER_CC in ['gcc', 'clang'] and conf.env.DEST_OS not in ['android']:
+	if conf.env.COMPILER_CC in ['gcc', 'clang']:
 		# HLSDK by default compiles with these options under Linux
 		# no reason for us to not do the same
 		if conf.env.DEST_CPU == 'x86':

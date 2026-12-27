@@ -30,16 +30,6 @@ GNU General Public License for more details.
 #if XASH_POSIX
 	#include <unistd.h>
 	#define OS_LIB_PREFIX "lib"
-#endif
-
-#if XASH_APPLE
-	#include <sys/syslimits.h>
-	#define OS_LIB_EXT    "dylib"
-	#define OPEN_COMMAND  "open"
-#elif XASH_PS4
-	#define OS_LIB_EXT    "prx"
-	#define OPEN_COMMAND  ""
-#elif XASH_POSIX
 	#define OS_LIB_EXT    "so"
 	#define OPEN_COMMAND  "xdg-open"
 #elif XASH_WIN32
@@ -103,14 +93,8 @@ GNU General Public License for more details.
 #define GAME_EXPORT
 
 #if !XASH_WIN32
-	#if XASH_APPLE
-		#include <sys/syslimits.h>
-		#define OS_LIB_EXT "dylib"
-		#define OPEN_COMMAND "open"
-	#else
-		#define OS_LIB_EXT "so"
-		#define OPEN_COMMAND "xdg-open"
-	#endif
+	#define OS_LIB_EXT "so"
+	#define OPEN_COMMAND "xdg-open"
 	#define OS_LIB_PREFIX "lib"
 
 	// Windows-specific

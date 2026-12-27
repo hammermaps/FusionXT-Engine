@@ -18,9 +18,6 @@ GNU General Public License for more details.
 #include <sys/types.h>
 #include <sys/socket.h>
 #include <sys/ioctl.h>
-#if XASH_SUNOS // TODO: figure out if we need this header on other systems
-#include <sys/filio.h>
-#endif
 #include <sys/select.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>

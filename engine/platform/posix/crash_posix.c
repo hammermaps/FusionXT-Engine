@@ -15,16 +15,9 @@ GNU General Public License for more details.
 
 #include "common.h"
 
-#if XASH_FREEBSD || XASH_NETBSD || XASH_OPENBSD || XASH_LINUX || XASH_APPLE
+#if XASH_LINUX
 #include <signal.h>
 #include <sys/mman.h>
-#if XASH_SAILFISH
-// launcher picks up crash reports from XASH3D_CRASH_DIR on next start
-#define HAVE_CRASH_DIR 1
-#include <sys/stat.h>
-#include <fcntl.h>
-#include <unistd.h>
-#endif
 #include "library.h"
 #include "input.h"
 #include "crash.h"
@@ -43,11 +36,7 @@ static void Sys_Crash( int signal, siginfo_t *si, void *context )
 	int len = Q_snprintf( crash_message, sizeof( crash_message ), "Ver: " XASH_ENGINE_NAME " " XASH_VERSION " (build %i-%s-%s, %s-%s)\n",
 		Q_buildnum(), g_buildcommit, g_buildbranch, Q_buildos(), Q_buildarch() );
 
-#if !XASH_FREEBSD && !XASH_NETBSD && !XASH_OPENBSD && !XASH_APPLE
 	len += Q_snprintf( crash_message + len, sizeof( crash_message ) - len, "Crash: signal %d errno %d with code %d at %p %p\n", signal, si->si_errno, si->si_code, si->si_addr, si->si_ptr );
-#else
-	len += Q_snprintf( crash_message + len, sizeof( crash_message ) - len, "Crash: signal %d errno %d with code %d at %p\n", signal, si->si_errno, si->si_code, si->si_addr );
-#endif
 
 	ssize_t unused = write( STDERR_FILENO, crash_message, len );
 
@@ -105,10 +94,8 @@ static void Sys_Crash( int signal, siginfo_t *si, void *context )
 #endif
 	host.status = HOST_CRASHED;
 
-#if !XASH_SAILFISH // on Sailfish the launcher shows the crash report on next start instead, it can't be started from here
 	// put MessageBox as Sys_Error
 	Platform_MessageBox( "Xash Error", crash_message, false );
-#endif
 
 	// log saved, now we can try to save configs and close log correctly, it may crash
 	if( host.type == HOST_NORMAL )
@@ -159,4 +146,4 @@ void Sys_RestoreCrashHandler( void )
 	sigaction( SIGILL,  &old_ill_act, NULL );
 }
 
-#endif // XASH_FREEBSD || XASH_NETBSD || XASH_OPENBSD || XASH_LINUX
+#endif // XASH_LINUX

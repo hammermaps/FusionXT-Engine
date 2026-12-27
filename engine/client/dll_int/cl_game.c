@@ -45,8 +45,6 @@ GNU General Public License for more details.
 // how SDL2 appears in dependency lists of Valve's game libraries
 #if XASH_WIN32
 #define CLIENT_SDL2_LIBRARY "SDL2.dll"
-#elif XASH_APPLE
-#define CLIENT_SDL2_LIBRARY "libSDL2-2.0.0.dylib"
 #else
 #define CLIENT_SDL2_LIBRARY "libSDL2-2.0.so.0"
 #endif

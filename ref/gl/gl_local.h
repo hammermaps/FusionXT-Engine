@@ -33,9 +33,6 @@ GNU General Public License for more details.
 #if !defined(XASH_GL_STATIC)
 #include "gl2_shim/gl2_shim.h"
 #endif
-#if XASH_PS4
-#include "gnm_shim/gnm_shim.h"
-#endif
 
 #ifndef offsetof
 #ifdef __GNUC__

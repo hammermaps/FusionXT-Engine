@@ -90,18 +90,9 @@ static void IN_GyroMap( const vec3_t src, vec3_t dst )
 	if( orient == ORIENTATION_LANDSCAPE_FLIPPED )
 		orient_scale = -1.0f;
 
-	#if XASH_IOS
-		// In Landscape mode axes are swapped relative to natural (Portrait) orientation
-		// Y axis rotation becomes Pitch (up/down)
-		// X axis rotation becomes Yaw (left/right)
-		dst[0] = -orient_scale * src[1] * ( 180.0f / M_PI );
-		dst[1] = orient_scale * src[0] * ( 180.0f / M_PI );
-		dst[2] = orient_scale * src[2] * ( 180.0f / M_PI );
-	#else
 		dst[0] = orient_scale * src[0] * ( 180.0f / M_PI );
 		dst[1] = orient_scale * src[1] * ( 180.0f / M_PI );
 		dst[2] = orient_scale * src[2] * ( 180.0f / M_PI );
-	#endif
 }
 
 /*

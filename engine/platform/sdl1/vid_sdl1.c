@@ -228,10 +228,6 @@ static qboolean VID_CreateWindowWithSafeGL( const char *wndname, int xpos, int y
 {
 	int bpp = 16;
 
-#if XASH_APPLE // Quartz SDL 1.2: fixed 16bpp GL modes often fail NSWindow creation (CGSWindow error 1002).
-	if( FBitSet( flags, SDL_OPENGL ))
-		bpp = 0;
-#endif // XASH_APPLE
 
 	while( glw_state.safe >= SAFE_NO && glw_state.safe < SAFE_LAST )
 	{
@@ -292,9 +288,7 @@ qboolean VID_CreateWindow( int width, int height, window_mode_t window_mode )
 	if( window_mode != WINDOW_MODE_WINDOWED )
 	{
 		SetBits( flags, SDL_FULLSCREEN );
-#if !XASH_APPLE // SDL docs: do not combine SDL_HWSURFACE with SDL_FULLSCREEN on macOS Quartz.
 		SetBits( flags, SDL_HWSURFACE );
-#endif // !XASH_APPLE
 	}
 
 	if( !glw_state.software )

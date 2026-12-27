@@ -136,8 +136,6 @@ SUBDIRS = [
 	Subproject('3rdparty/bzip2',        lambda x: x.env.CLIENT and not x.env.HAVE_SYSTEM_BZ2),
 	Subproject('3rdparty/mpg123',       lambda x: x.env.CLIENT and not x.env.HAVE_SYSTEM_MPG123),
 	Subproject('3rdparty/mbedtls'),
-	Subproject('3rdparty/opengnm',      lambda x: x.env.CLIENT and x.env.DEST_OS == 'ps4'),
-	Subproject('3rdparty/ps4compat',    lambda x: x.env.DEST_OS == 'ps4'),
 	Subproject('3rdparty/opus',         lambda x: x.env.CLIENT and not x.env.HAVE_SYSTEM_OPUS),
 	Subproject('3rdparty/libogg',       lambda x: x.env.CLIENT and not x.env.HAVE_SYSTEM_OGG),
 	Subproject('3rdparty/vorbis',       lambda x: x.env.CLIENT and (not x.env.HAVE_SYSTEM_VORBIS or not x.env.HAVE_SYSTEM_VORBISFILE)),
@@ -147,8 +145,7 @@ SUBDIRS = [
 
 	Subproject('3rdparty/MultiEmulator',lambda x: x.env.CLIENT),
 	Subproject('stub/client',           lambda x: x.env.CLIENT),
-	Subproject('game_launch',           lambda x: x.env.LAUNCHER and not x.env.SAILFISH),
-	Subproject('sailfish',              lambda x: x.env.CLIENT and x.env.SAILFISH),
+	Subproject('game_launch',           lambda x: x.env.LAUNCHER),
 	Subproject('engine'), # keep latest for static linking
 
 	# enabled optionally
@@ -157,10 +154,6 @@ SUBDIRS = [
 	Subproject('utils/xash-clang-format', lambda x: x.env.ENABLE_UTILS),
 	Subproject('utils/xrcon-tui',         lambda x: x.env.ENABLE_UTILS),
 
-	# enabled on PS4 only
-	Subproject('3rdparty/glslang',      lambda x: x.env.CLIENT and x.env.GL and x.env.DEST_OS == 'ps4'),
-	Subproject('3rdparty/opengnm-psbc', lambda x: x.env.CLIENT and x.env.GL and x.env.DEST_OS == 'ps4'),
-	Subproject('ref/gl/gnm_shim',            lambda x: x.env.CLIENT and x.env.GL and x.env.DEST_OS == 'ps4'),
 ]
 
 # ordering is important, the engine tries renderers in this order
@@ -176,7 +169,7 @@ REFDLLS = [
 ]
 
 def options(opt):
-	opt.load('reconfigure compiler_optimizations xshlib xcompile compiler_cxx compiler_c sdl2 clang_compilation_database strip_on_install waf_unit_test msvs subproject ninja host_tool_compiler')
+	opt.load('reconfigure compiler_optimizations xshlib xcompile compiler_cxx compiler_c sdl2 clang_compilation_database strip_on_install waf_unit_test msvs subproject ninja')
 
 	grp = opt.add_option_group('Common options')
 
@@ -323,11 +316,7 @@ def configure(conf):
 
 	conf.env.WAFCACHE = conf.options.WAFCACHE
 
-	if conf.options.NSWITCH:
-		conf.load('nswitch')
 
-	if conf.options.PS4:
-		conf.load('ps4')
 
 	# HACKHACK: override msvc DEST_CPU value by something that we understand
 	if conf.env.DEST_CPU == 'amd64':
@@ -342,31 +331,8 @@ def configure(conf):
 	conf.env.CONSOLE_SUBSYSTEM = 'CONSOLE'
 
 	# Set default options for some platforms
-	if conf.env.IOS:
-		conf.options.NANOGL           = True
-		conf.options.GLWES            = False # deprecated
-		conf.options.GL4ES            = False # doesn't compile on ios yet
-		conf.options.GLES3COMPAT      = True
-		conf.options.GL               = False
-	elif conf.env.MSVC_WINE:
+	if conf.env.MSVC_WINE:
 		conf.options.BUILD_BUNDLED_DEPS = True
-	elif conf.env.DEST_OS == 'ps4':
-		# no OpenGL driver: ref_gl draws through our OpenGL layer over GNM (ref/gl/gnm_shim)
-		conf.options.GL               = True
-		conf.options.GLES3COMPAT      = False
-		conf.options.SOFT             = False
-		conf.options.USE_STBTT        = True  # mainui: no freetype2 package for PS4
-		conf.options.BUILD_BUNDLED_DEPS = True # the toolchain has no packages, host ones must not leak in
-		# opengnm calls them, both the engine and ref_gl link it
-		conf.env.LIB_PS4GNM_SYS = ['SceGnmDriver', 'SceVideoOut']
-	elif conf.env.SAILFISH:
-		conf.options.NANOGL           = True
-		conf.options.GLWES            = False # deprecated
-		conf.options.GL4ES            = True
-		conf.options.GLES3COMPAT      = True
-		conf.options.GL               = False
-		# Harbour doesn't allow linking to system freetype
-		conf.options.USE_STBTT        = True
 
 	enforce_pic = not conf.env.STATIC_LINKING
 	conf.check_pic(enforce_pic)
@@ -377,31 +343,7 @@ def configure(conf):
 	cflags, linkflags = conf.get_optimization_flags()
 	cxxflags = list(cflags) # optimization flags are common between C and C++ but we need a copy
 
-	# on the Switch, allow undefined symbols by default, which is needed for libsolder to work
-	# we'll specifically disallow them for the engine executable
-	# additionally, shared libs are linked without standard libs, we'll add those back in the engine wscript
-	if conf.env.DEST_OS == 'nswitch':
-		linkflags.remove('-Wl,--no-undefined')
-		conf.env.append_unique('LINKFLAGS_cshlib', ['-nostdlib', '-nostartfiles'])
-		conf.env.append_unique('LINKFLAGS_cxxshlib', ['-nostdlib', '-nostartfiles'])
-	elif conf.env.DEST_OS == 'darwin':
-		try:
-			linkflags.remove('-Wl,--no-undefined')
-		except:
-			pass
-		linkflags.append('-Wl,-undefined,error')
-	elif conf.env.SAILFISH:
-		conf.define('XASH_SAILFISH', 1)
-		# Harbour requires this name for the binary, desktop file, icons and /usr/share directory
-		conf.env.SAILFISH_PACKAGE = 'harbour-xash3d-fwgs'
-		# Harbour validator only recognizes DT_RPATH
-		linkflags.append('-Wl,--disable-new-dtags')
 
-	if conf.env.DEST_OS == 'ps4':
-		# fix broken struct sockaddr_storage in OpenOrbis headers
-		fix = conf.path.find_node('3rdparty/ps4compat/ps4_sockaddr.h').abspath()
-		cflags += ['-include', fix]
-		cxxflags += ['-include', fix]
 
 	conf.check_cc(cflags=cflags, linkflags=linkflags, msg='Checking for required C flags')
 	conf.check_cxx(cxxflags=cxxflags, linkflags=linkflags, msg='Checking for required C++ flags')
@@ -498,7 +440,7 @@ def configure(conf):
 	conf.env.ENABLE_FUZZER = conf.options.ENABLE_FUZZER
 	conf.env.INSTALL_HEADERS = conf.options.INSTALL_HEADERS
 
-	conf.env.LAUNCHER = conf.env.DEST_OS not in ['nswitch', 'ps4', 'emscripten'] and not conf.env.IOS and not conf.env.STATIC_LINKING
+	conf.env.LAUNCHER = not conf.env.STATIC_LINKING
 
 	if not conf.options.DEDICATED:
 		conf.env.SERVER = conf.options.ENABLE_DEDICATED
@@ -511,15 +453,8 @@ def configure(conf):
 
 	conf.define_cond('SUPPORT_HL25_EXTENDED_STRUCTS', conf.options.SUPPORT_HL25_EXTENDED_STRUCTS)
 
-	if conf.options.ENABLE_RPATH and conf.env.DEST_OS not in ['nswitch', 'ps4']:
-		if conf.env.DEST_OS == 'openbsd':
-			# OpenBSD requires -z origin to enable $ORIGIN expansion in RPATH
-			conf.env.RPATH_ST = '-Wl,-z,origin,-rpath,%s'
-			conf.env.DEFAULT_RPATH = '$ORIGIN'
-		elif conf.env.DEST_OS == 'darwin':
-			conf.env.DEFAULT_RPATH = '@loader_path'
-		else:
-			conf.env.DEFAULT_RPATH = '$ORIGIN'
+	if conf.options.ENABLE_RPATH:
+		conf.env.DEFAULT_RPATH = '$ORIGIN'
 
 	setattr(conf, 'refdlls', REFDLLS)
 
@@ -531,12 +466,7 @@ def configure(conf):
 	conf.env.GAMEDIR = conf.options.GAMEDIR
 	conf.define('XASH_GAMEDIR', conf.options.GAMEDIR)
 
-	if conf.env.DEST_OS == 'nswitch':
-		conf.check_cfg(package='solder', args='--cflags --libs', uselib_store='SOLDER')
-		if conf.env.HAVE_SOLDER and conf.env.LIB_SOLDER and conf.options.BUILD_TYPE == 'debug':
-			conf.env.LIB_SOLDER[0] += 'd' # load libsolderd in debug mode
-		conf.check_cc(lib='m')
-	elif conf.env.DEST_OS == 'win32':
+	if conf.env.DEST_OS == 'win32':
 		# MinGW defaults to msvcrt stdio, which lacks C99 conversions like %zu
 		# this also switches GCC format checking from ms_printf to gnu_printf
 		if conf.env.COMPILER_CC != 'msvc':
@@ -573,15 +503,8 @@ def configure(conf):
 	if conf.options.PACKAGING:
 		conf.env.PREFIX = conf.options.prefix
 		conf.env.INCLUDEDIR = '${PREFIX}/include/xash3d'
-		if conf.env.SAILFISH:
-			# Harbour allows shipping libraries only in /usr/share/<name>/lib, including the game libraries in rodir
-			conf.env.LIBDIR = os.path.join(conf.env.PREFIX, 'share', conf.env.SAILFISH_PACKAGE, 'lib')
-			conf.env.SHAREDIR = conf.env.LIBDIR + '/rodir'
-			if conf.options.ENABLE_RPATH:
-				conf.env.DEFAULT_RPATH = conf.env.LIBDIR
-		else:
-			conf.env.SHAREDIR = '${PREFIX}/share/xash3d'
-			conf.env.LIBDIR += '/xash3d'
+		conf.env.SHAREDIR = '${PREFIX}/share/xash3d'
+		conf.env.LIBDIR += '/xash3d'
 	else:
 		conf.env.SHAREDIR = conf.env.LIBDIR = conf.env.BINDIR = conf.env.PREFIX
 		conf.env.INCLUDEDIR = os.path.join(conf.env.PREFIX, 'include')
@@ -595,12 +518,6 @@ def configure(conf):
 	prefer_bundled_mpg123 = conf.options.BUILD_BUNDLED_DEPS
 	prefer_bundled_bzip2 = conf.options.BUILD_BUNDLED_DEPS
 	prefer_bundled_freetype = conf.options.BUILD_BUNDLED_DEPS
-	# Harbour doesn't allow linking to these system libraries
-	if conf.env.SAILFISH:
-		prefer_bundled_opus = True
-		prefer_bundled_opusfile = True
-		prefer_bundled_mpg123 = True
-		prefer_bundled_freetype = True
 	prefer_bundled_zlib = conf.options.BUILD_BUNDLED_DEPS
 
 	if conf.env.CLIENT:

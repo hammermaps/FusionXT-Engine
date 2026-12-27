@@ -64,9 +64,7 @@ GNU General Public License for more details.
 	#define S_ISDIR( m ) ( FBitSet( m, S_IFMT ) == S_IFDIR )
 #endif
 
-#if !XASH_NSWITCH && !XASH_PS4
 	#define HAVE_DUP
-#endif
 
 /*
 =============================================================================

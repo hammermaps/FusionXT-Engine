@@ -403,9 +403,6 @@ void VID_SaveWindowSize( int width, int height )
 	int render_w = width, render_h = height;
 
 	VID_GetWindowSizeInPixels( host.hWnd, sw.renderer, &render_w, &render_h );
-#if XASH_SAILFISH
-	Sailfish_KeepWindowSize( &width, &height, &render_w, &render_h );
-#endif
 	VID_SetDisplayTransform( &render_w, &render_h );
 	R_SaveVideoMode( width, height, render_w, render_h, maximized );
 }
@@ -666,7 +663,6 @@ void VID_RestoreScreenResolution( window_mode_t window_mode )
 	// on mobile platform fullscreen is designed to be always on
 	// and code below minimizes our window if we're in full screen
 	// don't do that on mobile devices
-#if !XASH_MOBILE_PLATFORM
 	switch( window_mode )
 	{
 	case WINDOW_MODE_FULLSCREEN:
@@ -680,7 +676,6 @@ void VID_RestoreScreenResolution( window_mode_t window_mode )
 		VID_SetWindowAlwaysOnTop( host.hWnd, SDL_FALSE );
 		break;
 	}
-#endif // !XASH_MOBILE_PLATFORM
 }
 
 /*
@@ -1077,13 +1072,6 @@ qboolean VID_SetMode( void )
 #endif
 	}
 
-#if XASH_MOBILE_PLATFORM
-	if( Q_strcmp( vid_fullscreen.string, DEFAULT_FULLSCREEN ))
-	{
-		Cvar_DirectSet( &vid_fullscreen, DEFAULT_FULLSCREEN );
-		Con_Reportf( S_ERROR "%s: windowed unavailable on this platform\n", __func__ );
-	}
-#endif
 
 	window_mode_t window_mode = bound( 0, vid_fullscreen.value, WINDOW_MODE_COUNT - 1 );
 	SetBits( gl_vsync.flags, FCVAR_CHANGED );

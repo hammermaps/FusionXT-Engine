@@ -23,13 +23,8 @@ GNU General Public License for more details.
 #if XASH_POSIX
 	#include <dlfcn.h>
 	#include <strings.h>
-	#if XASH_APPLE
-		#define XASHLIB     "libxash.dylib"
-		#define XASHLIB_DED "libxash_ded.dylib"
-	#else // !XASH_APPLE
 		#define XASHLIB     "libxash.so"
 		#define XASHLIB_DED "libxash_ded.so"
-	#endif // !XASH_APPLE
 
 	typedef char libchar_t;
 	typedef void *HINSTANCE;

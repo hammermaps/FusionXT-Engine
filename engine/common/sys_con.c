@@ -22,7 +22,7 @@ GNU General Public License for more details.
 #endif
 
 // do not waste precious CPU cycles on mobiles or low memory devices
-#if !XASH_WIN32 && ( !XASH_MOBILE_PLATFORM || XASH_SAILFISH ) && !XASH_LOW_MEMORY && !XASH_EMSCRIPTEN
+#if !XASH_WIN32 && !XASH_LOW_MEMORY
 #define XASH_COLORIZE_CONSOLE 1
 #else
 #define XASH_COLORIZE_CONSOLE 0
@@ -63,9 +63,7 @@ int Sys_LogFileNo( void )
 static void Sys_FlushStdout( void )
 {
 	// never printing anything to stdout on mobiles, except Sailfish, where it goes to the journal
-#if !XASH_MOBILE_PLATFORM || XASH_SAILFISH
 	fflush( stdout );
-#endif
 }
 
 static void Sys_FlushLogfile( void )
@@ -258,22 +256,10 @@ static void Sys_WriteLogfile( int fd, const char *logtime, size_t logtime_len, c
 static void Sys_PrintStdout( const char *logtime, size_t logtime_len, const char *msg, const char *stripped )
 {
 
-#if TARGET_OS_IOS
-	void IOS_Log( const char * );
-	IOS_Log( stripped );
-#endif // TARGET_OS_IOS
 
-#if XASH_NSWITCH && NSWITCH_DEBUG
-	// just spew it to stderr normally in debug mode
-	fprintf( stderr, "%s %s", logtime, stripped );
-#endif // XASH_NSWITCH && NSWITCH_DEBUG
 
-#if XASH_PS4
-	// no console, written directly to file to survive crashes
-	PS4_Log( "%s %s", logtime, stripped );
-#endif
 
-#if ( !XASH_MOBILE_PLATFORM || XASH_SAILFISH ) && !XASH_WIN32 // Wcon does the job
+#if !XASH_WIN32 // Wcon does the job
 	Platform_ConsolePrintBegin();
 	Sys_PrintLogfile( STDOUT_FILENO, logtime, logtime_len, XASH_COLORIZE_CONSOLE ? msg : stripped, XASH_COLORIZE_CONSOLE );
 	Sys_FlushStdout();

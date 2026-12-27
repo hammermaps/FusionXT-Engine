@@ -26,17 +26,6 @@ int main(int argc, char **argv)
 }
 '''
 
-def get_frameworks(env):
-	if env.IOS:
-		return ['Foundation', 'UIKit', 'Security', 'AdSupport', 'AppTrackingTransparency' , 'CoreHaptics']
-	if env.DEST_OS == 'darwin':
-		return ['IOKit', 'CoreFoundation']
-	return []
-
-@TaskGen.extension('.m')
-def m_hook(self, node):
-	return self.create_compiled_task('c', node)
-
 def options(opt):
 	grp = opt.add_option_group('Engine options')
 
@@ -65,8 +54,6 @@ def options(opt):
 
 def find_sdl(conf):
 	err_msg = '%s not available! If you want to build dedicated server, specify --dedicated'
-	if conf.env.DEST_OS == 'nswitch':
-		err_msg = '%s not available!'
 
 	conf.load('sdl2')
 	if conf.options.SDL3:
@@ -82,13 +69,6 @@ def configure(conf):
 	# Common dependencies, will be linked to both dedicated server and client
 	if conf.env.DEST_OS == 'linux':
 		conf.check_cc(lib='rt')
-	elif conf.env.DEST_OS == 'haiku':
-		conf.env.LIB_HAIKU = ['network']
-		conf.env.LIBPATH_HAIKU = ['/boot/system/lib']
-	elif conf.env.DEST_OS == 'wasi':
-		conf.env.CFLAGS += ['-mllvm', '-wasm-enable-sjlj']
-	elif conf.env.DEST_OS == 'sunos':
-		conf.check_cc(lib='socket')
 
 	if conf.env.DEST_OS != 'win32':
 		conf.check(features='c cprogram',
@@ -104,20 +84,7 @@ def configure(conf):
 
 	# Client-only dependencies
 	if conf.env.CLIENT:
-		if conf.env.DEST_OS == 'nswitch':
-			extra_libs = ['-lm']
-			conf.env.append_unique('CXXFLAGS', ['-Wl,--no-undefined'])
-			conf.env.append_unique('CFLAGS', ['-Wl,--no-undefined'])
-
-			conf.env.LDFLAGS += extra_libs
-			find_sdl(conf)
-			for lib in extra_libs: conf.env.LDFLAGS.remove(lib)
-
-			conf.env.LIB_SDL2.remove('stdc++') # remove libstdc++ linking from SDL2, we link it later
-		elif conf.env.DEST_OS == 'ps4':
-			# no SDL, video, sound and input are in platform/ps4
-			conf.env.LIB_PS4CLIENT_SYS = ['SceImeDialog', 'SceCommonDialog', 'SceAudioIn', 'SceAudioOut', 'ScePad', 'SceUserService', 'SceSysmodule', 'SceKeyboard', 'SceMouse']
-		elif conf.env.DEST_OS == 'linux' and conf.options.FBDEV_SW:
+		if conf.env.DEST_OS == 'linux' and conf.options.FBDEV_SW:
 			conf.check_cc(lib='asound')
 		elif conf.options.SDL12: # TODO: move to sdl2.py
 			conf.check_cfg(package='sdl', args='--cflags --libs', uselib_store='SDL1')
@@ -126,10 +93,6 @@ def configure(conf):
 		else:
 			find_sdl(conf)
 
-		if conf.env.SAILFISH:
-			conf.check_cfg(package='gio-2.0', uselib_store='GIO', args='--cflags --libs')
-			conf.check_cfg(package='audioresource', uselib_store='AUDIORESOURCE', args='--cflags --libs')
-			conf.check_cfg(package='wayland-client', uselib_store='WAYLAND_CLIENT', args='--cflags --libs')
 
 
 	if conf.options.STATIC:
@@ -138,9 +101,6 @@ def configure(conf):
 
 	if conf.env.DEST_OS != 'win32':
 		conf.check_pthreads(mode='c')
-	
-	for i in get_frameworks(conf.env):
-		conf.check(features='c cprogram', framework=i, uselib_store=i, msg='Checking for %s framework' % i)
 
 	conf.define('ENGINE_DLL', 1)
 
@@ -190,15 +150,8 @@ def build(bld):
 	source += bld.path.ant_glob('platform/%s/*.c' % bld.env.DEST_OS)
 
 	# include common POSIX conformant code
-	if bld.env.DEST_OS == 'ps4':
-		# kernel loads modules, see platform/ps4/lib_ps4.c
-		source += bld.path.ant_glob('platform/posix/*.c', excl='platform/posix/lib_posix.c')
-	elif bld.env.DEST_OS != 'win32':
+	if bld.env.DEST_OS != 'win32':
 		source += bld.path.ant_glob('platform/posix/*.c')
-	if bld.env.IOS:
-		source += bld.path.ant_glob('platform/ios/*.m')
-	elif bld.env.DEST_OS == 'darwin':
-		source += bld.path.ant_glob('platform/apple/*.c')
 	
 	# include sources for optional features
 	if bld.get_define('XASH_CUSTOM_SWAP'):
@@ -211,15 +164,8 @@ def build(bld):
 		libs += ['USER32', 'SHELL32', 'GDI32', 'ADVAPI32', 'DBGHELP', 'PSAPI', 'WS2_32']
 		if bld.env.DEST_SIZEOF_VOID_P > 4:
 			libs += ['BCRYPT']
-	elif bld.env.DEST_OS == 'nswitch':
-		libs += ['SOLDER']
-		# HACK: link in the entirety of libstdc++ so that dynamic libs could use all of it without manual exporting
-		# we can't do this right away because std::filesystem will complain about not having pathconf(),
-		# which we have defined in sys_nswitch.c
-		bld.env.LDFLAGS += ['-v', '-Wl,--whole-archive', '-lstdc++', '-Wl,--no-whole-archive', '-lm']
 	else: # POSIX
-		libs += ['M', 'RT', 'PTHREAD', 'ASOUND', 'HAIKU', 'SOCKET']
-		libs += get_frameworks(bld.env)
+		libs += ['M', 'RT', 'PTHREAD', 'ASOUND']
 		if not bld.env.STATIC:
 			libs += ['DL']
 
@@ -251,8 +197,7 @@ def build(bld):
 				install_path = bld.env.BINDIR,
 			)
 
-		# the execution stucks on macOS, disable for now
-		if bld.env.TESTS and Utils.unversioned_sys_platform() != 'darwin':
+		if bld.env.TESTS:
 			fs_tg = bld.get_tgen_by_name('filesystem_stdio')
 			fs_tg.post()
 			tg = bld.program(
@@ -275,11 +220,6 @@ def build(bld):
 			source += bld.path.ant_glob(['platform/sdl%d/*.c' % bld.env.XASH_SDL])
 			defines += ['XASH_SDL=%d' % bld.env.XASH_SDL]
 
-		# GPU device for the OpenGL layer in ref_gl, see ref/gl/gnm_shim
-		if bld.env.DEST_OS == 'ps4':
-			libs += ['opengnm', 'PS4CLIENT_SYS']
-			source += bld.path.ant_glob('platform/ps4/gnm/*.c')
-
 		if bld.get_define('HAVE_FFMPEG'):
 			libs.append('SWRESAMPLE')
 			libs.append('AVCODEC')
@@ -292,11 +232,8 @@ def build(bld):
 			source += bld.path.ant_glob('client/**/*.c')
 			libs += ['bzip2', 'mpg123', 'MultiEmulator', 'opus', 'opusfile', 'vorbis', 'vorbisfile']
 
-			if bld.env.SAILFISH:
-				source += bld.path.ant_glob('platform/sailfish/*.c')
-				libs += ['GIO', 'AUDIORESOURCE', 'WAYLAND_CLIENT']
 
-		if not bld.env.LAUNCHER and not bld.env.IOS:
+		if not bld.env.LAUNCHER:
 			f = bld.program
 			install_path = bld.env.BINDIR
 			defines += ['XASH_ENABLE_MAIN=1']
@@ -304,20 +241,9 @@ def build(bld):
 			f = bld.shlib
 			install_path = bld.env.LIBDIR
 
-		if bld.env.DEST_OS in ['nswitch', 'emscripten']:
-			install_path = None
 
 		linkflags = []
 
-		if bld.env.DEST_OS == 'emscripten':
-			linkflags = ['-sINITIAL_MEMORY=134217728', '-sALLOW_MEMORY_GROWTH=1', '-sSTACK_SIZE=16777216']
-
-			linkflags += ['-sASYNCIFY=1']
-
-			node = bld.srcnode.find_node('rodir')
-			if not node:
-				bld.fatal('Put game data into rodir folder in source tree root')
-			linkflags += ['--preload-file', '%s@/rodir' % node.path_from(bld.bldnode)]
 
 		f(source = source,
 			target = 'xash',
@@ -327,19 +253,11 @@ def build(bld):
 			defines = defines,
 			install_path = install_path,
 			special_install_path = bld.env.BINDIR,
-			nacp = 'platform/nswitch/xash3d-fwgs.nacp',
-			icon = 'platform/nswitch/icon.jpg',
-			sce_sys = 'platform/%s/sce_sys' % bld.env.DEST_OS,
-			title_id = 'XASH10000',
-			app_name = 'xash3d-fwgs',
-			ps4_content_id = 'IV0000-XASH00001_00-XASH3DFWGSPS4000',
-			ps4_title = 'Xash3D FWGS',
 			rpath = bld.env.DEFAULT_RPATH,
 			linkflags = linkflags,
 		)
 
-		# the execution stucks on macOS, disable for now
-		if bld.env.TESTS and Utils.unversioned_sys_platform() != 'darwin':
+		if bld.env.TESTS:
 			fs_tg = bld.get_tgen_by_name('filesystem_stdio')
 			fs_tg.post()
 			tg = bld.program(source = source,
@@ -362,8 +280,3 @@ def build(bld):
 
 			tg.ut_paths = os.pathsep.join(paths) + os.pathsep
 
-			# taken from dyld(1) man-page
-			if Utils.unversioned_sys_platform() == 'darwin':
-				if not hasattr(tg, 'ut_env'):
-					setattr(tg, 'ut_env', dict(os.environ))
-				tg.ut_env['DYLD_FALLBACK_FRAMEWORK_PATH'] = '/Library/Frameworks:/System/Library/Frameworks'

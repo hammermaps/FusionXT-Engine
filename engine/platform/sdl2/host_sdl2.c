@@ -236,9 +236,6 @@ static void SDLash_InputEvent( SDL_TextInputEvent input )
 
 static void SDLash_ActiveEvent( int gain )
 {
-#if XASH_SAILFISH
-	Sailfish_SetActive( gain );
-#endif
 
 	if( gain )
 	{
@@ -349,9 +346,6 @@ static void SDLash_EventHandler( SDL_Event *event )
 			dy /= (float)refState.height;
 		}
 
-#if XASH_SAILFISH
-		Sailfish_MapTouch( event->tfinger.touchId, &x, &y, &dx, &dy );
-#endif
 
 		IN_TouchEvent( type, event->tfinger.fingerId, x, y, dx, dy );
 		break;
@@ -439,9 +433,6 @@ void Platform_RunEvents( void )
 		SDLash_EventHandler( &event );
 
 
-#if XASH_SAILFISH
-	Sailfish_RunEvents();
-#endif
 }
 
 /*

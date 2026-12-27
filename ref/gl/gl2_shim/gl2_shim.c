@@ -1816,11 +1816,6 @@ static void APIENTRY GL2_DrawBuffer(GLenum mode)
 }
 #endif
 
-#if XASH_EMSCRIPTEN
-static void GL2_PolygonOffset( GLfloat factor, GLfloat units )
-{
-}
-#endif // XASH_EMSCRIPTEN
 
 void GL2_ShimInstall( void )
 {
@@ -1869,9 +1864,6 @@ void GL2_ShimInstall( void )
 		GL2_OVERRIDE_PTR_B( TexImage2D )
 		GL2_OVERRIDE_PTR_B( TexParameteri )
 	}
-#if XASH_EMSCRIPTEN
-	GL2_OVERRIDE_PTR( PolygonOffset )
-#endif // XASH_EMSCRIPTEN
 	GL2_OVERRIDE_PTR_B( IsEnabled )
 	GL2_OVERRIDE_PTR_B( DrawRangeElements )
 	GL2_OVERRIDE_PTR_B( DrawElements )

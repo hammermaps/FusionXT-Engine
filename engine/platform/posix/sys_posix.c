@@ -23,7 +23,6 @@ GNU General Public License for more details.
 #include "platform/platform.h"
 #include "menu_int.h"
 
-#if !XASH_NSWITCH && !XASH_PS4
 void Platform_ShellExecute( const char *path, const char *parms )
 {
 	const char *argv[] = { OPEN_COMMAND, path, NULL };
@@ -36,13 +35,12 @@ void Platform_ShellExecute( const char *path, const char *parms )
 		exit( 1 );
 	}
 }
-#endif // !XASH_ANDROID && !XASH_NSWITCH && !XASH_PS4
 
 void Posix_Daemonize( void )
 {
 	if( Sys_CheckParm( "-daemonize" ))
 	{
-#if XASH_POSIX && defined(_POSIX_VERSION) && !defined(XASH_MOBILE_PLATFORM)
+#if XASH_POSIX && defined(_POSIX_VERSION)
 		pid_t daemon = fork();
 
 		if( daemon < 0 )
@@ -78,8 +76,6 @@ void Posix_Daemonize( void )
 
 			// fallthrough
 		}
-#elif defined(XASH_MOBILE_PLATFORM)
-		Sys_Error( "Can't run in background on mobile platforms!" );
 #else
 		Sys_Error( "Daemonize not supported on this platform!" );
 #endif

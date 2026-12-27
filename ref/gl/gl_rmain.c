@@ -1166,9 +1166,6 @@ void R_EndFrame( void )
 
 	// flush any remaining 2D bits
 	R_Set2DMode( false );
-#if XASH_PS4
-	GNM_ShimEndFrame();
-#endif
 #if XASH_WIN32
 	R_NudgePresent();
 #endif

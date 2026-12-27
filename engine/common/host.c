@@ -21,9 +21,6 @@ GNU General Public License for more details.
 #include <sys/stat.h>
 #include <fcntl.h>
 #endif
-#if XASH_EMSCRIPTEN
-#include <emscripten/emscripten.h>
-#endif
 #include "common.h"
 #include "base_cmd.h"
 #include "client.h"
@@ -202,9 +199,7 @@ static void Host_PrintUsage( const char *exename )
 #endif
 
 "\nPlatform-specific options:\n"
-#if !XASH_MOBILE_PLATFORM
 	O("-daemonize         ", "run engine as a daemon")
-#endif
 #if XASH_SDL >= 2
 	O("-sdl_renderer <n>  ","use alternative SDL_Renderer for software")
 #endif // XASH_SDL
@@ -971,7 +966,7 @@ static void Host_CheckGameLibraries( void )
 	if( COM_StringEmpty( details ))
 		return;
 
-#if XASH_AMD64 && (XASH_WIN32 || XASH_LINUX || XASH_OSX)
+#if XASH_AMD64 && (XASH_WIN32 || XASH_LINUX)
 	char i386_hint[64];
 	Q_snprintf( i386_hint, sizeof( i386_hint ), "\nOr install 32-bit (%s-i386) engine.", Q_buildos( ));
 #else
@@ -1182,9 +1177,6 @@ int EXPORT Host_Main( int argc, char **argv, const char *progname, int bChangeGa
 	static double oldtime;
 	string exename;
 
-#if XASH_IOS
-	IOS_PrepareView();
-#endif
 
 	if( setjmp( return_from_main_buf ))
 		return error_on_exit;
@@ -1343,10 +1335,6 @@ int EXPORT Host_Main( int argc, char **argv, const char *progname, int bChangeGa
 	// check after all configs were executed
 	HPAK_CheckIntegrity( hpk_custom_file.string );
 
-#if XASH_PS4
-	// initialization is done, startup splash can be hidden with the next frames
-	PS4_AllowHideSplash( );
-#endif
 
 	// main window message loop
 	while( host.status != HOST_CRASHED )
