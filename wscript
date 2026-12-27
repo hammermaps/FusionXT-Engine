@@ -124,7 +124,7 @@ SUBDIRS = [
 	Subproject('utils/run-fuzzer', lambda x: x.env.ENABLE_FUZZER),
 
 	# disable only by engine feature, makes no sense to even parse subprojects in dedicated mode
-	Subproject('3rdparty/extras',       lambda x: x.env.CLIENT and x.env.DEST_OS != 'android'),
+	Subproject('3rdparty/extras',       lambda x: x.env.CLIENT),
 	Subproject('3rdparty/nanogl',       lambda x: x.env.CLIENT and x.env.NANOGL, manual_checkout = True),
 	Subproject('3rdparty/gl-wes-v2',    lambda x: x.env.CLIENT and x.env.GLWES, manual_checkout = True),
 	Subproject('3rdparty/gl4es',        lambda x: x.env.CLIENT and x.env.GL4ES),
@@ -143,11 +143,7 @@ SUBDIRS = [
 	Subproject('3rdparty/vorbis',       lambda x: x.env.CLIENT and (not x.env.HAVE_SYSTEM_VORBIS or not x.env.HAVE_SYSTEM_VORBISFILE)),
 	Subproject('3rdparty/opusfile',     lambda x: x.env.CLIENT and not x.env.HAVE_SYSTEM_OPUSFILE),
 	Subproject('3rdparty/maintui',      lambda x: x.env.CLIENT and x.env.TUI, manual_checkout = True),
-	Subproject('3rdparty/mainui',       lambda x: x.env.CLIENT and x.env.DEST_OS != 'android'),
-
-	# engine is obligated to provide VGUI interface in 32-bit builds on Windows/Linux/Mac as shared library
-	# on platforms supported only by Xash3D FWGS, freevgui can be linked statically into client library
-	Subproject('3rdparty/freevgui',     lambda x: x.env.CLIENT and x.env.DEST_OS in ['win32', 'linux', 'darwin'] and x.env.DEST_CPU == 'x86'),
+	Subproject('3rdparty/mainui',       lambda x: x.env.CLIENT),
 
 	Subproject('3rdparty/MultiEmulator',lambda x: x.env.CLIENT),
 	Subproject('stub/client',           lambda x: x.env.CLIENT),
@@ -160,9 +156,6 @@ SUBDIRS = [
 	Subproject('utils/xar',               lambda x: x.env.ENABLE_UTILS),
 	Subproject('utils/xash-clang-format', lambda x: x.env.ENABLE_UTILS),
 	Subproject('utils/xrcon-tui',         lambda x: x.env.ENABLE_UTILS),
-
-	# enabled on PSVita only
-	Subproject('ref/gl/vgl_shim',   lambda x: x.env.DEST_OS == 'psvita'),
 
 	# enabled on PS4 only
 	Subproject('3rdparty/glslang',      lambda x: x.env.CLIENT and x.env.GL and x.env.DEST_OS == 'ps4'),
@@ -198,12 +191,6 @@ def options(opt):
 
 	grp.add_option('--gamedir', action = 'store', dest = 'GAMEDIR', default = 'valve',
 		help = 'engine default (base) game directory [default: %(default)s]')
-
-	grp.add_option('-8', '--64bits', action = 'store_true', dest = 'ALLOW64', default = False,
-		help = 'allow targetting 64-bit engine(Linux/Windows only) [default: %(default)s]')
-
-	grp.add_option('-4', '--32bits', action = 'store_true', dest = 'FORCE32', default = False,
-		help = 'force targetting 32-bit engine, usually unneeded [default: %(default)s]')
 
 	grp.add_option('-P', '--enable-packaging', action = 'store_true', dest = 'PACKAGING', default = False,
 		help = 'respect prefix option, useful for packaging for various operating systems [default: %(default)s]')
@@ -323,12 +310,7 @@ int main(void) { FT_Library library; return FT_Init_FreeType( &library ); }'''
 
 def configure(conf):
 	conf.load('fwgslib reconfigure compiler_optimizations')
-	if conf.options.ALLOW64:
-		conf.env.MSVC_TARGETS = ['x64']
-	elif sys.maxsize > 2 ** 32 and not conf.options.MSVC_WINE:
-		conf.env.MSVC_TARGETS = ['amd64_x86', 'x86']
-	else:
-		conf.env.MSVC_TARGETS = ['x86']
+	conf.env.MSVC_TARGETS = ['x64']
 
 	# Load compilers early
 	conf.load('xshlib xcompile compiler_c compiler_cxx')
@@ -343,9 +325,6 @@ def configure(conf):
 
 	if conf.options.NSWITCH:
 		conf.load('nswitch')
-
-	if conf.options.PSVITA:
-		conf.load('psvita')
 
 	if conf.options.PS4:
 		conf.load('ps4')
@@ -362,30 +341,13 @@ def configure(conf):
 	conf.env.MSVC_SUBSYSTEM = 'WINDOWS'
 	conf.env.CONSOLE_SUBSYSTEM = 'CONSOLE'
 
-	# Windows XP compatibility
-	if conf.env.MSVC_TARGETS[0] == 'amd64_x86' or conf.env.MSVC_TARGETS[0] == 'x86':
-		conf.env.MSVC_SUBSYSTEM += ',5.01'
-		conf.env.CONSOLE_SUBSYSTEM += ',5.01'
-
 	# Set default options for some platforms
-	if conf.env.DEST_OS == 'android':
-		conf.options.NANOGL           = True
-		conf.options.GLWES            = False # deprecated
-		conf.options.GL4ES            = True
-		conf.options.GLES3COMPAT      = True
-		conf.options.GL               = False
-	elif conf.env.IOS:
+	if conf.env.IOS:
 		conf.options.NANOGL           = True
 		conf.options.GLWES            = False # deprecated
 		conf.options.GL4ES            = False # doesn't compile on ios yet
 		conf.options.GLES3COMPAT      = True
 		conf.options.GL               = False
-	elif conf.env.MAGX:
-		conf.options.SDL12            = True
-		conf.options.GL               = False
-		conf.options.VK               = False
-		conf.options.LOW_MEMORY       = 1
-		enforce_pic = False
 	elif conf.env.MSVC_WINE:
 		conf.options.BUILD_BUNDLED_DEPS = True
 	elif conf.env.DEST_OS == 'ps4':
@@ -406,23 +368,11 @@ def configure(conf):
 		# Harbour doesn't allow linking to system freetype
 		conf.options.USE_STBTT        = True
 
-	# psvita needs -fPIC set manually and static builds are incompatible with -fPIC
-	enforce_pic = conf.env.DEST_OS != 'psvita' and not conf.env.STATIC_LINKING
+	enforce_pic = not conf.env.STATIC_LINKING
 	conf.check_pic(enforce_pic)
 
-	# NOTE: We restrict 64-bit builds ONLY for Win/Linux running on Intel architecture
-	# Because compatibility with original GoldSrc
-	# NOTE: Since modern OSX (since Catalina) don't support 32-bit applications, there is no point
-	# to restrict them to 32-bit engine, despite GoldSrc is still officially supported.
-	# There is now `-4` (or `--32bits`) configure flag for those
-	# who want to specifically build engine for 32-bit
-	if conf.env.DEST_OS in ['win32', 'linux'] and conf.env.DEST_CPU == 'x86_64':
-		force_32bit = not conf.options.ALLOW64
-	else:
-		force_32bit = conf.options.FORCE32
-
-	if force_32bit:
-		conf.force_32bit()
+	if conf.env.DEST_SIZEOF_VOID_P != 8:
+		conf.fatal('only 64 bit targets are supported')
 
 	cflags, linkflags = conf.get_optimization_flags()
 	cxxflags = list(cflags) # optimization flags are common between C and C++ but we need a copy
@@ -434,19 +384,6 @@ def configure(conf):
 		linkflags.remove('-Wl,--no-undefined')
 		conf.env.append_unique('LINKFLAGS_cshlib', ['-nostdlib', '-nostartfiles'])
 		conf.env.append_unique('LINKFLAGS_cxxshlib', ['-nostdlib', '-nostartfiles'])
-	# same on the vita
-	elif conf.env.DEST_OS == 'psvita':
-		conf.env.append_unique('CFLAGS_cshlib', ['-fPIC'])
-		conf.env.append_unique('CXXFLAGS_cxxshlib', ['-fPIC', '-fno-use-cxa-atexit'])
-		conf.env.append_unique('LINKFLAGS_cshlib', ['-nostdlib', '-Wl,--unresolved-symbols=ignore-all'])
-		conf.env.append_unique('LINKFLAGS_cxxshlib', ['-nostdlib', '-Wl,--unresolved-symbols=ignore-all'])
-	# check if we need to use irix linkflags
-	elif conf.env.DEST_OS == 'irix' and conf.env.COMPILER_CC == 'gcc':
-		linkflags.remove('-Wl,--no-undefined')
-		linkflags.append('-Wl,-u,gl_INTERPRET_END')
-		# check if we're in a sgug environment
-		if 'sgug' in os.environ['LD_LIBRARYN32_PATH']:
-			linkflags.append('-lc')
 	elif conf.env.DEST_OS == 'darwin':
 		try:
 			linkflags.remove('-Wl,--no-undefined')
@@ -560,9 +497,8 @@ def configure(conf):
 	conf.env.ENABLE_UTILS  = conf.options.ENABLE_UTILS
 	conf.env.ENABLE_FUZZER = conf.options.ENABLE_FUZZER
 	conf.env.INSTALL_HEADERS = conf.options.INSTALL_HEADERS
-	conf.env.FREEVGUI_XASH_SUPPORT = True
 
-	conf.env.LAUNCHER = conf.env.DEST_OS not in ['android', 'nswitch', 'psvita', 'ps4', 'dos', 'emscripten'] and not conf.env.IOS and not conf.env.MAGX and not conf.env.STATIC_LINKING
+	conf.env.LAUNCHER = conf.env.DEST_OS not in ['nswitch', 'ps4', 'emscripten'] and not conf.env.IOS and not conf.env.STATIC_LINKING
 
 	if not conf.options.DEDICATED:
 		conf.env.SERVER = conf.options.ENABLE_DEDICATED
@@ -575,13 +511,11 @@ def configure(conf):
 
 	conf.define_cond('SUPPORT_HL25_EXTENDED_STRUCTS', conf.options.SUPPORT_HL25_EXTENDED_STRUCTS)
 
-	if conf.options.ENABLE_RPATH and conf.env.DEST_OS not in ['nswitch', 'psvita', 'ps4']:
+	if conf.options.ENABLE_RPATH and conf.env.DEST_OS not in ['nswitch', 'ps4']:
 		if conf.env.DEST_OS == 'openbsd':
 			# OpenBSD requires -z origin to enable $ORIGIN expansion in RPATH
 			conf.env.RPATH_ST = '-Wl,-z,origin,-rpath,%s'
 			conf.env.DEFAULT_RPATH = '$ORIGIN'
-		elif conf.env.DEST_OS == 'irix':
-			conf.env.DEFAULT_RPATH = '/usr/lib32:/usr/sgug/lib32'
 		elif conf.env.DEST_OS == 'darwin':
 			conf.env.DEFAULT_RPATH = '@loader_path'
 		else:
@@ -602,21 +536,6 @@ def configure(conf):
 		if conf.env.HAVE_SOLDER and conf.env.LIB_SOLDER and conf.options.BUILD_TYPE == 'debug':
 			conf.env.LIB_SOLDER[0] += 'd' # load libsolderd in debug mode
 		conf.check_cc(lib='m')
-	elif conf.env.DEST_OS == 'psvita':
-		conf.check_cc(lib='vrtld')
-		conf.check_cc(lib='m')
-	elif conf.env.DEST_OS == 'android':
-		# maybe there is some better check?
-		if conf.find_program('termux-info', mandatory=False):
-			conf.env.TERMUX = True
-			conf.define('__TERMUX__', 1)
-
-		conf.check_cc(lib='dl')
-		conf.check_cc(lib='log')
-		if not conf.options.ANDROID_OPTS:
-			# if we're compiling on device itself
-			conf.check_cc(lib='m')
-		# otherwise LIB_M is defined by xcompile (as it might be libm_hard, depending on NDK configuration)
 	elif conf.env.DEST_OS == 'win32':
 		# MinGW defaults to msvcrt stdio, which lacks C99 conversions like %zu
 		# this also switches GCC format checking from ms_printf to gnu_printf
@@ -645,20 +564,10 @@ def configure(conf):
 		conf.check_cc(lib='dl', mandatory = False)
 		conf.check_cc(lib='m')
 
-
 	# set _FILE_OFFSET_BITS=64 for filesystems with 64-bit inodes
 	# must be set globally as it changes ABI
-	if conf.env.DEST_OS == 'android' and conf.env.DEST_SIZEOF_VOID_P == 4:
-		# Android in 32-bit mode don't have good enough large file support
-		# with our native API level
-		# https://android.googlesource.com/platform/bionic/+/HEAD/docs/32-bit-abi.md
-		pass
-	elif conf.env.DEST_OS == 'psvita':
-		# PSVita don't have large file support at all
-		pass
-	else:
-		# try to guess how to support large files
-		conf.check_large_file(compiler = 'c', execute = False)
+	# try to guess how to support large files
+	conf.check_large_file(compiler = 'c', execute = False)
 
 	# indicate if we are packaging for Linux/BSD
 	if conf.options.PACKAGING:
@@ -692,8 +601,7 @@ def configure(conf):
 		prefer_bundled_opusfile = True
 		prefer_bundled_mpg123 = True
 		prefer_bundled_freetype = True
-	# zlib is a part of platform API on Android
-	prefer_bundled_zlib = conf.options.BUILD_BUNDLED_DEPS and conf.env.DEST_OS != 'android'
+	prefer_bundled_zlib = conf.options.BUILD_BUNDLED_DEPS
 
 	if conf.env.CLIENT:
 		if not prefer_bundled_ogg:

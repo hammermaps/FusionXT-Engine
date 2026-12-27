@@ -68,7 +68,7 @@ extern "C" {
 #if defined(_MSC_VER)
 #pragma warning(pop)
 #endif
-#if (_MSC_VER >= 1900)
+#if _MSC_VER >= 1900
 #include <stdbool.h>
 #else
 #define bool int
@@ -258,11 +258,6 @@ int WAI_PREFIX(getExecutablePath)(char* out, int capacity, int* dirname_length)
 #define WAI_STRINGIZE_(s) #s
 #endif
 
-#if defined(__ANDROID__) || defined(ANDROID)
-#include <fcntl.h>
-#include <sys/mman.h>
-#include <unistd.h>
-#endif
 #include <stdbool.h>
 
 WAI_NOINLINE WAI_FUNCSPEC
@@ -303,53 +298,6 @@ int WAI_PREFIX(getModulePath)(char* out, int capacity, int* dirname_length)
             break;
 
           length = (int)strlen(resolved);
-#if defined(__ANDROID__) || defined(ANDROID)
-          if (length > 4
-              &&buffer[length - 1] == 'k'
-              &&buffer[length - 2] == 'p'
-              &&buffer[length - 3] == 'a'
-              &&buffer[length - 4] == '.')
-          {
-            char *begin, *p;
-            int fd = open(path, O_RDONLY);
-            if (fd == -1)
-            {
-              length = -1; // retry
-              break;
-            }
-
-            begin = (char*)mmap(0, offset, PROT_READ, MAP_SHARED, fd, 0);
-            if (begin == MAP_FAILED)
-            {
-              close(fd);
-              length = -1; // retry
-              break;
-            }
-
-            p = begin + offset - 30; // minimum size of local file header
-            while (p >= begin) // scan backwards
-            {
-              if (*((uint32_t*)p) == 0x04034b50UL) // local file header signature found
-              {
-                uint16_t length_ = *((uint16_t*)(p + 26));
-
-                if (length + 2 + length_ < (int)sizeof(buffer))
-                {
-                  memcpy(&buffer[length], "!/", 2);
-                  memcpy(&buffer[length + 2], p + 30, length_);
-                  length += 2 + length_;
-                }
-
-                break;
-              }
-
-              --p;
-            }
-
-            munmap(begin, offset);
-            close(fd);
-          }
-#endif
           if (length <= capacity)
           {
             memcpy(out, resolved, length);
@@ -812,34 +760,7 @@ int WAI_PREFIX(getModulePath)(char* out, int capacity, int* dirname_length)
   return length;
 }
 
-#elif defined(__sgi)
-
-/*
- * These functions are stubbed for now to get the code compiling.
- * In the future it may be possible to get these working in some way.
- * Current ideas are checking the working directory for a binary with
- * the same executed name and reading links, or worst case just searching
- * through the entirety of the filesystem that's readable by the user.
- *
- * I'm not sure it's actually possible to find the absolute path via a
- * direct method on IRIX. Its implementation of /proc is a fairly barebones
- * SVR4 implementation. Other UNIXes (e.g. Solaris) have extensions to /proc
- * that make finding the absolute path possible but these don't exist on IRIX.
- */
-
-WAI_FUNCSPEC
-int WAI_PREFIX(getExecutablePath)(char* out, int capacity, int* dirname_length)
-{
-  return -1;
-}
-
-WAI_FUNCSPEC
-int WAI_PREFIX(getModulePath)(char* out, int capacity, int* dirname_length)
-{
-  return -1;
-}
-
-#elif defined(__SWITCH__) || defined(__vita__) || defined(__EMSCRIPTEN__) || defined(__ORBIS__)
+#elif defined(__SWITCH__) || defined(__EMSCRIPTEN__) || defined(__ORBIS__)
 
 /* Not possible on this platform */
 

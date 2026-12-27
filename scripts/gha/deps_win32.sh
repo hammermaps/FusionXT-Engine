@@ -9,15 +9,6 @@ curl -L "https://github.com/libsdl-org/SDL/releases/download/release-$SDL3_VERSI
 7z x SDL3.zip
 mv "SDL3-$SDL3_VERSION" SDL3_VC
 
-if [ "$GH_CPU_ARCH" = "i386" ]; then
-	rustup target add i686-pc-windows-msvc
-
-	# YY-Thunks obj for Windows XP support
-	curl -L "https://github.com/Chuyu-Team/YY-Thunks/releases/download/$YY_THUNKS_VERSION/YY-Thunks-Objs.zip" -o yy-thunks.zip
-	7z e yy-thunks.zip "objs/x86/YY_Thunks_for_WinXP.obj" -o"3rdparty/yy-thunks" -y
-	rm yy-thunks.zip
-fi
-
 curl -L https://github.com/FWGS/potential-meme/releases/download/prebuilts/mingw-w64-x86_64-pkgconf-1.2.3.0-1-any.pkg.tar.zst -o pkgconf.tar.zst
 7z x pkgconf.tar.zst
 7z x pkgconf.tar

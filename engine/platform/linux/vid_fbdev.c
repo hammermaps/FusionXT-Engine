@@ -10,11 +10,7 @@
 #include <linux/fb.h>
 #include <sys/mman.h>
 #include <sys/ioctl.h>
-#if XASH_ANDROID
-#include <linux/kd.h>
-#else
 #include <sys/kd.h>
-#endif
 
 struct fb_s
 {

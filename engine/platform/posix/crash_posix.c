@@ -15,18 +15,15 @@ GNU General Public License for more details.
 
 #include "common.h"
 
-#if XASH_FREEBSD || XASH_NETBSD || XASH_OPENBSD || XASH_ANDROID || XASH_LINUX || XASH_APPLE
+#if XASH_FREEBSD || XASH_NETBSD || XASH_OPENBSD || XASH_LINUX || XASH_APPLE
 #include <signal.h>
 #include <sys/mman.h>
-#if XASH_ANDROID || XASH_SAILFISH
+#if XASH_SAILFISH
 // launcher picks up crash reports from XASH3D_CRASH_DIR on next start
 #define HAVE_CRASH_DIR 1
 #include <sys/stat.h>
 #include <fcntl.h>
 #include <unistd.h>
-#endif
-#if XASH_ANDROID
-#include <android/log.h>
 #endif
 #include "library.h"
 #include "input.h"
@@ -54,9 +51,6 @@ static void Sys_Crash( int signal, siginfo_t *si, void *context )
 
 	ssize_t unused = write( STDERR_FILENO, crash_message, len );
 
-#if XASH_ANDROID
-	__android_log_write( ANDROID_LOG_FATAL, "Xash", crash_message );
-#endif
 
 	// now get log fd and write trace directly to log
 	int logfd = Sys_LogFileNo();
@@ -106,10 +100,6 @@ static void Sys_Crash( int signal, siginfo_t *si, void *context )
 	}
 #endif // HAVE_CRASH_DIR
 
-#if XASH_ANDROID
-	// JNI/SDL calls aren't safe from a signal handler on Android
-	_exit( 128 + signal );
-#else
 #if !XASH_DEDICATED
 	IN_SetMouseGrab( false );
 #endif
@@ -125,7 +115,6 @@ static void Sys_Crash( int signal, siginfo_t *si, void *context )
 		CL_Crashed();
 
 	Sys_Quit( "crashed" );
-#endif // XASH_ANDROID
 }
 
 static struct sigaction old_segv_act;
@@ -151,16 +140,6 @@ void Sys_SetupCrashHandler( const char *argv0 )
 	}
 #endif // HAVE_CRASH_DIR
 
-#if XASH_ANDROID
-	// unblock the engine/SDL_main thread just in case
-	sigset_t set;
-	sigemptyset( &set );
-	sigaddset( &set, SIGSEGV );
-	sigaddset( &set, SIGABRT );
-	sigaddset( &set, SIGBUS );
-	sigaddset( &set, SIGILL );
-	pthread_sigmask( SIG_UNBLOCK, &set, NULL );
-#endif
 
 #if HAVE_LIBBACKTRACE
 	have_libbacktrace = Sys_SetupLibbacktrace( argv0 );
@@ -180,4 +159,4 @@ void Sys_RestoreCrashHandler( void )
 	sigaction( SIGILL,  &old_ill_act, NULL );
 }
 
-#endif // XASH_FREEBSD || XASH_NETBSD || XASH_OPENBSD || XASH_ANDROID || XASH_LINUX
+#endif // XASH_FREEBSD || XASH_NETBSD || XASH_OPENBSD || XASH_LINUX

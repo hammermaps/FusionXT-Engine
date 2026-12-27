@@ -33,9 +33,7 @@ GNU General Public License for more details.
 #include <unistd.h>
 #include <signal.h>
 
-#if !XASH_ANDROID
 #include <pwd.h>
-#endif
 #endif
 
 #if XASH_WIN32
@@ -46,9 +44,6 @@ GNU General Public License for more details.
 #include <switch.h>
 #endif
 
-#if XASH_PSVITA
-#include <vitasdk.h>
-#endif
 
 #include "menu_int.h" // _UPDATE_PAGE macro
 
@@ -181,12 +176,7 @@ const char *Sys_GetCurrentUser( void )
 		WideCharToMultiByte( CP_UTF8, 0, sw_userName, -1, s_userName, sizeof( s_userName ), NULL, NULL );
 		return s_userName;
 	}
-#elif XASH_PSVITA
-	static string username;
-	sceAppUtilSystemParamGetString( SCE_SYSTEM_PARAM_ID_USERNAME, username, sizeof( username ) - 1 );
-	if( !COM_StringEmpty( username ))
-		return username;
-#elif XASH_POSIX && !XASH_ANDROID && !XASH_NSWITCH
+#elif XASH_POSIX && !XASH_NSWITCH
 	static string username;
 	struct passwd *pw = getpwuid( geteuid( ));
 
@@ -606,7 +596,7 @@ Returns true if execv-like syscall is available
 */
 qboolean Sys_CanRestart( void )
 {
-#if XASH_NSWITCH || XASH_PSVITA
+#if XASH_NSWITCH
 	return true;
 #elif XASH_IOS
 	return false;
@@ -701,11 +691,6 @@ qboolean Sys_NewInstance( const char *gamedir, const char *finalmsg )
 
 	Host_ShutdownWithReason( finalmsg );
 
-#if XASH_PSVITA
-	// under normal circumstances it's always going to be the same path
-	exe = strdup( "app0:/eboot.bin" );
-	sceAppMgrLoadExec( exe, newargs, NULL );
-#else
 	int exelen = wai_getExecutablePath( NULL, 0, NULL );
 	if( exelen >= 0 )
 	{
@@ -718,7 +703,6 @@ qboolean Sys_NewInstance( const char *gamedir, const char *finalmsg )
 		// if execv returned, it's probably an error
 		printf( "execv failed: %s", strerror( errno ));
 	}
-#endif
 
 	for( int i = 0; i < count; i++ )
 		free( newargs[i] );
@@ -754,9 +738,6 @@ void *Sys_GetNativeObject( const char *obj )
 		return ptr;
 
 	// Backend should consider that obj is case-sensitive
-#if XASH_ANDROID
-	ptr = Android_GetNativeObject( obj );
-#endif // XASH_ANDROID
 
 	return ptr;
 }

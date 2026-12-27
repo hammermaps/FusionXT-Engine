@@ -16,13 +16,9 @@ def configure(conf):
 	if conf.env.COMPILER_CXX != 'msvc':
 		conf.env.append_unique('CXXFLAGS', ['-fno-exceptions'])
 
-	if conf.env.DEST_OS == 'android':
-		conf.check_cc(lib='android')
-
-	# remove lib prefix, except on Android which has issues unpacking libraries without prefix when debuggable=false
-	if conf.env.DEST_OS != 'android':
-		if conf.env.cxxshlib_PATTERN.startswith('lib'):
-			conf.env.cxxshlib_PATTERN = conf.env.cxxshlib_PATTERN[3:]
+	# remove lib prefix
+	if conf.env.cxxshlib_PATTERN.startswith('lib'):
+		conf.env.cxxshlib_PATTERN = conf.env.cxxshlib_PATTERN[3:]
 
 	# PS4 libc has memfd_create, but the kernel doesn't
 	if conf.env.DEST_OS != 'ps4' and conf.check_cc(fragment=MEMFD_CREATE_TEST, msg='Checking for memfd_create', mandatory=False):
@@ -34,11 +30,7 @@ def configure(conf):
 def build(bld):
 	bld(name = 'filesystem_includes', export_includes = '.')
 
-	libs = [ 'filesystem_includes', 'sdk_includes', 'werror', 'yy_thunks' ]
-
-	# on PSVita do not link any libraries that are already in the main executable, but add the includes target
-	if bld.env.DEST_OS != 'psvita':
-		libs += [ 'public', 'zlib', 'ANDROID', 'library_suffix', 'build_vcs' ]
+	libs = [ 'filesystem_includes', 'sdk_includes', 'werror', 'yy_thunks', 'public', 'zlib', 'library_suffix', 'build_vcs' ]
 
 	bld.shlib(target = 'filesystem_stdio',
 		features = 'seq format',

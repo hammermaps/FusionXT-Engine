@@ -156,9 +156,7 @@ static void SDLash_GameControllerAddMappings( const char *name )
 
 static const char *SDLash_GameControllerPreset( SDL_GameController *gc )
 {
-#if XASH_PSVITA
-	return "psvita";
-#elif SDL_VERSION_ATLEAST( 2, 0, 14 )
+#if SDL_VERSION_ATLEAST( 2, 0, 14 )
 #if SDL_VERSION_ATLEAST( 2, 30, 0 )
 	// Steam Input virtual gamepad reports the real controller's IDs and type, but its buttons are remapped to the Xbox layout
 	if( SDL_GameControllerGetSteamHandle( gc ))
@@ -238,13 +236,6 @@ static void SDLash_GameControllerAdded( int device_index )
 	// keyboard events into game controller events, which as you can expect, doesn't
 	// work and I don't understand the intention here. When debugging Xash in Android
 	// Studio emulator, just enable hardware input passthrough.
-#if XASH_ANDROID
-	if( !Q_strcmp( SDL_GameControllerName( gc ), "qwerty2" ))
-	{
-		SDL_GameControllerClose( gc );
-		return;
-	}
-#endif // XASH_ANDROID
 
 	SDL_GameController **list = Mem_Realloc( host.mempool, g_gamepads, sizeof( *list ) * ( g_num_gamepads + 1 ));
 	list[g_num_gamepads++] = gc;

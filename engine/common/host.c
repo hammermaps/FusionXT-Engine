@@ -882,15 +882,12 @@ static qboolean Host_CollectX86Libraries( ECommonLibraryType lib_type,
 	if( Platform_LibraryExists( native_path, true ))
 		return 0;
 
-#if !( XASH_WIN32 && XASH_X86 )
 	if( !COM_StringEmpty( win_path ) && FS_FileExists( win_path, true ))
 	{
 		Q_strncat( found, "Windows", found_size );
 		has_any = true;
 	}
-#endif
 
-#if !( XASH_LINUX && !XASH_ANDROID && XASH_X86 )
 	if( !COM_StringEmpty( lin_path ) && FS_FileExists( lin_path, true ))
 	{
 		if( has_any )
@@ -898,9 +895,7 @@ static qboolean Host_CollectX86Libraries( ECommonLibraryType lib_type,
 		Q_strncat( found, "GNU/Linux", found_size );
 		has_any = true;
 	}
-#endif
 
-#if !( XASH_APPLE && XASH_X86 )
 	if( !COM_StringEmpty( osx_path ) && FS_FileExists( osx_path, true ))
 	{
 		if( has_any )
@@ -908,7 +903,6 @@ static qboolean Host_CollectX86Libraries( ECommonLibraryType lib_type,
 		Q_strncat( found, "macOS", found_size );
 		has_any = true;
 	}
-#endif
 
 	return has_any;
 }
@@ -941,10 +935,6 @@ static void Host_CheckGameLibraries( void )
 		if( !COM_StringEmpty( libs[i].override ))
 			continue;
 
-#if XASH_ANDROID
-		if( libs[i].type == LIBRARY_CLIENT )
-			continue;
-#endif
 
 		if( libs[i].type == LIBRARY_SERVER )
 		{
@@ -981,7 +971,7 @@ static void Host_CheckGameLibraries( void )
 	if( COM_StringEmpty( details ))
 		return;
 
-#if XASH_AMD64 && ( XASH_WIN32 || ( XASH_LINUX && !XASH_ANDROID ) || XASH_OSX )
+#if XASH_AMD64 && (XASH_WIN32 || XASH_LINUX || XASH_OSX)
 	char i386_hint[64];
 	Q_snprintf( i386_hint, sizeof( i386_hint ), "\nOr install 32-bit (%s-i386) engine.", Q_buildos( ));
 #else
@@ -1192,9 +1182,6 @@ int EXPORT Host_Main( int argc, char **argv, const char *progname, int bChangeGa
 	static double oldtime;
 	string exename;
 
-#if XASH_ANDROID
-	pChangeGame = NULL;
-#endif
 #if XASH_IOS
 	IOS_PrepareView();
 #endif

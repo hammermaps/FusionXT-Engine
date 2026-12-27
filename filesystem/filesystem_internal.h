@@ -24,9 +24,6 @@ GNU General Public License for more details.
 #include "filesystem.h"
 #include "zlib_wrapper.h"
 
-#if XASH_ANDROID
-#include <android/asset_manager.h>
-#endif
 
 #ifdef __cplusplus
 extern "C"
@@ -88,7 +85,6 @@ typedef enum searchpathtype_e
 	SEARCHPATH_WAD,
 	SEARCHPATH_ZIP,
 	SEARCHPATH_PK3DIR, // it's actually a plain directory but it must behave like a ZIP archive,
-	SEARCHPATH_ANDROID_ASSETS
 } searchpathtype_t;
 
 typedef struct stringlist_s
@@ -278,10 +274,7 @@ qboolean FS_FixFileCase( dir_t *dir, const char *path, char *dst, const size_t l
 void FS_InitDirectorySearchpath( searchpath_t *search, const char *path, int flags );
 
 //
-// android.c
 //
-void FS_InitAndroid( void );
-searchpath_t *FS_AddAndroidAssets_Fullpath( const char *path, int flags );
 
 #ifdef __cplusplus
 }

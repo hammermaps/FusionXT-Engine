@@ -35,12 +35,6 @@ static void SDLash_KeyEvent( SDL_KeyboardEvent key )
 	int down = key.state != SDL_RELEASED;
 	int keynum = key.keysym.scancode;
 
-#if XASH_ANDROID
-	if( keynum == SDL_SCANCODE_VOLUMEUP || keynum == SDL_SCANCODE_VOLUMEDOWN )
-	{
-		host.force_draw_version_time = host.realtime + FORCE_DRAW_VERSION_TIME;
-	}
-#endif
 
 	if( host.textmode && down )
 	{
@@ -444,9 +438,6 @@ void Platform_RunEvents( void )
 	while( host.status != HOST_CRASHED && !host.shutdown_issued && SDL_PollEvent( &event ) )
 		SDLash_EventHandler( &event );
 
-#if XASH_PSVITA
-	PSVita_InputUpdate();
-#endif
 
 #if XASH_SAILFISH
 	Sailfish_RunEvents();

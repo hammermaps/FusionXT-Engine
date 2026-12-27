@@ -11,7 +11,7 @@ def configure(conf):
 	conf.env.DISABLE_UTILS_XRCON_TUI = conf.options.DISABLE_UTILS_XRCON_TUI
 
 	# needs a terminal, so only Windows and desktop UNIX-likes
-	if conf.env.DEST_OS in ['android', 'nswitch', 'psvita', 'ps4', 'dos', 'emscripten', 'wasi'] or conf.env.IOS:
+	if conf.env.DEST_OS in ['nswitch', 'ps4', 'emscripten', 'wasi'] or conf.env.IOS:
 		conf.env.DISABLE_UTILS_XRCON_TUI = True
 		return
 

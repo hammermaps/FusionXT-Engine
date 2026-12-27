@@ -42,17 +42,14 @@ static int PS4_HostMain( void *unused )
 
 int main( int argc, char **argv )
 {
-#if XASH_PSVITA
-	// inject -dev -console into args if required
-	szArgc = PSVita_GetArgv( argc, argv, &szArgv );
-#elif XASH_PS4
+#if XASH_PS4
 	// read command line from file
 	szArgc = PS4_GetArgv( argc, argv, &szArgv );
 	return PS4_RunOnBigStack( PS4_HostMain, NULL );
 #else
 	szArgc = argc;
 	szArgv = argv;
-#endif // XASH_PSVITA
+#endif
 	return Host_Main( szArgc, szArgv, XASH_GAMEDIR, 0, Sys_ChangeGame );
 }
 #endif // XASH_ENABLE_MAIN

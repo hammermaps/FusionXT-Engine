@@ -4019,16 +4019,12 @@ qboolean CL_LoadProgs( const char *name )
 
 	if( clgame.hInstance ) CL_UnloadProgs();
 
-#if ( XASH_WIN32 && !XASH_64BIT ) || XASH_SDL == 3
+#if XASH_SDL == 3
 	const qboolean uses_sdl2 = COM_CheckLibraryDirectDependency( name, CLIENT_SDL2_LIBRARY, false );
 #endif
 
 	// a1ba: we need to check if client.dll has direct dependency on SDL2
 	// and if so, disable relative mouse mode
-#if XASH_WIN32 && !XASH_64BIT
-	clgame.client_dll_uses_sdl = uses_sdl2;
-	Con_Printf( S_NOTE "%s uses %s for mouse input\n", name, uses_sdl2 ? "SDL2" : "Windows API" );
-#endif
 
 	// initialize PlayerMove
 	clgame.pmove = &gpMove;

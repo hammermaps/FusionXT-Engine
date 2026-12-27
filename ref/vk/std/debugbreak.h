@@ -40,7 +40,7 @@ extern "C" {
 #define DEBUG_BREAK_USE_BULTIN_TRAP      2
 #define DEBUG_BREAK_USE_SIGTRAP          3
 
-#if defined(__i386__) || defined(__x86_64__)
+#if defined(__x86_64__)
 	#define DEBUG_BREAK_IMPL DEBUG_BREAK_USE_TRAP_INSTRUCTION
 __inline__ static void trap_instruction(void)
 {

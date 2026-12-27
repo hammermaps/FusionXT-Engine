@@ -425,16 +425,7 @@ void *COM_LoadLibrary( const char *dllname, int build_ordinals_table, qboolean d
 		return NULL;
 	}
 
-#if XASH_X86
-	if( hInst->custom_loader )
-	{
-		hInst->hInstance = MemoryLoadLibrary( hInst->fullPath );
-	}
-	else
-#endif
-	{
-		hInst->hInstance = LoadLibraryW( FS_PathToWideChar( hInst->fullPath ));
-	}
+	hInst->hInstance = LoadLibraryW( FS_PathToWideChar( hInst->fullPath ));
 
 	if( !hInst->hInstance )
 	{
@@ -469,10 +460,6 @@ void *COM_GetProcAddress( void *hInstance, const char *name )
 	if( !hInst || !hInst->hInstance )
 		return NULL;
 
-#if XASH_X86
-	if( hInst->custom_loader )
-		return (void *)MemoryGetProcAddress( hInst->hInstance, name );
-#endif
 	return (void *)GetProcAddress( hInst->hInstance, name );
 }
 
@@ -502,16 +489,7 @@ void COM_FreeLibrary( void *hInstance )
 	}
 	else Con_Reportf( "%s: Unloading %s\n", __func__, hInst->dllName );
 
-#if XASH_X86
-	if( hInst->custom_loader )
-	{
-		MemoryFreeLibrary( hInst->hInstance );
-	}
-	else
-#endif
-	{
-		FreeLibrary( hInst->hInstance );
-	}
+	FreeLibrary( hInst->hInstance );
 
 	hInst->hInstance = NULL;
 

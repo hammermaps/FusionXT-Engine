@@ -23,7 +23,7 @@ GNU General Public License for more details.
 #include "platform/platform.h"
 #include "menu_int.h"
 
-#if !XASH_ANDROID && !XASH_NSWITCH && !XASH_PSVITA && !XASH_PS4
+#if !XASH_NSWITCH && !XASH_PS4
 void Platform_ShellExecute( const char *path, const char *parms )
 {
 	const char *argv[] = { OPEN_COMMAND, path, NULL };
@@ -36,7 +36,7 @@ void Platform_ShellExecute( const char *path, const char *parms )
 		exit( 1 );
 	}
 }
-#endif // !XASH_ANDROID && !XASH_NSWITCH && !XASH_PSVITA && !XASH_PS4
+#endif // !XASH_ANDROID && !XASH_NSWITCH && !XASH_PS4
 
 void Posix_Daemonize( void )
 {
@@ -110,12 +110,10 @@ static void Posix_SigtermCallback( int signal )
 
 void Posix_SetupSigtermHandling( void )
 {
-#if !XASH_PSVITA
 	struct sigaction act = { 0 };
 	act.sa_handler = Posix_SigtermCallback;
 	act.sa_flags = 0;
 	sigaction( SIGTERM, &act, NULL );
-#endif
 }
 
 #if XASH_TIMER == TIMER_POSIX
@@ -124,9 +122,7 @@ double Platform_DoubleTime( void )
 	static qboolean s_ClockInit;
 	static time_t s_ClockStart;
 	struct timespec ts;
-#if XASH_IRIX
-	clock_gettime( CLOCK_SGI_CYCLE, &ts );
-#elif defined( CLOCK_MONOTONIC )
+#if defined( CLOCK_MONOTONIC )
 	clock_gettime( CLOCK_MONOTONIC, &ts );
 #else
 	struct timeval tv;

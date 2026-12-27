@@ -155,31 +155,12 @@ typedef struct mnode_s
 // node specific
 	mplane_t		*plane;
 
-#if !XASH_64BIT
-	union
-	{
-		struct mnode_s *children_[2];
-		struct
-		{
-			// the ordering is important
-			int child_0_leaf    : 1;
-			int child_0_off     : 23;
-			int firstsurface_1  : 8;
-			int child_1_leaf    : 1;
-			int child_1_off     : 23;
-			int numsurfaces_1   : 8;
-		};
-	};
-	unsigned short	firstsurface_0;
-	unsigned short	numsurfaces_0;
-#else
 	// in 64-bit ABI this struct has 4 more bytes of padding, let's use it!
 	struct mnode_s	*children_[2];
 	unsigned short	firstsurface_0;
 	unsigned short	numsurfaces_0;
 	unsigned short	firstsurface_1;
 	unsigned short	numsurfaces_1;
-#endif
 } mnode_t;
 
 typedef struct msurface_s	msurface_t;
@@ -593,29 +574,7 @@ STATIC_CHECK_SIZEOF( mfaceinfo_t, 176, 304 );
 // access functions
 static inline mnode_t *node_child( const mnode_t *n, int side, const model_t *mod )
 {
-#if !XASH_64BIT
-	if( unlikely( mod->flags & MODEL_QBSP2 )) // MODEL_QBSP2
-	{
-		if( side == 0 )
-		{
-			if( n->child_0_leaf )
-				return (mnode_t *)(mod->leafs + n->child_0_off);
-			else
-				return (mnode_t *)(mod->nodes + n->child_0_off);
-		}
-		else
-		{
-			if( n->child_1_leaf )
-				return (mnode_t *)(mod->leafs + n->child_1_off);
-			else
-				return (mnode_t *)(mod->nodes + n->child_1_off);
-		}
-	}
-
 	return n->children_[side ? 1 : 0];
-#else
-	return n->children_[side ? 1 : 0];
-#endif
 }
 
 static inline void node_children( mnode_t *children[2], const mnode_t *n, const model_t *mod )
@@ -768,11 +727,7 @@ typedef struct texture_s
 	unsigned short	fb_texturenum;	// auto-luma texturenum
 	unsigned short	dt_texturenum;	// detail-texture binding
 	material_t		*material;	// pointer to texture material
-#if XASH_64BIT
 	uint32_t		unused[1];
-#else
-	uint32_t		unused[2];
-#endif
 } texture_t;
 
 typedef struct
@@ -1195,11 +1150,7 @@ typedef struct
 } msprite_t;
 
 // check size of customizable structures for compliance with engine structs
-#if XASH_X86 == 1
-static_assert(sizeof(mextrasurf_t) == 324, "mextrasurf_t structure size should be same as on engine");
-static_assert(sizeof(decal_t) == 60, "decal_t structure size should be same as on engine");
-static_assert(sizeof(mfaceinfo_t) == 176, "mfaceinfo_t structure size should be same as on engine");
-#elif XASH_AMD64 == 1
+#if XASH_AMD64 == 1
 static_assert(sizeof(mextrasurf_t) == 496, "mextrasurf_t structure size should be same as on engine");
 static_assert(sizeof(decal_t) == 88, "decal_t structure size should be same as on engine");
 static_assert(sizeof(mfaceinfo_t) == 304, "mfaceinfo_t structure size should be same as on engine");

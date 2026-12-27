@@ -20,9 +20,6 @@ GNU General Public License for more details.
 #include "platform/platform.h"
 
 // phone vibrator via SDL haptic (VIBRATOR_SERVICE), Android only, see platform/sdl*/vibrate_sdl*.c
-#if XASH_ANDROID
-#define XASH_DEVICE_HAPTIC 1
-#endif
 
 #define Con_PrintSDLError( func ) \
 	Con_Printf( S_ERROR "%s: %s: %s\n", __func__, func, SDL_GetError( ));

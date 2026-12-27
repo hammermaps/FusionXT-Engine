@@ -23,6 +23,10 @@ GNU General Public License for more details.
 #include <limits.h>
 #include "build.h"
 
+#if !XASH_64BIT
+	#error "only 64 bit targets are supported"
+#endif
+
 #if XASH_POSIX
 	#include <unistd.h>
 	#define OS_LIB_PREFIX "lib"
@@ -58,8 +62,6 @@ GNU General Public License for more details.
 	#define OS_LIB_PREFIX ""
 	#define OS_LIB_EXT    "dll"
 	#define OPEN_COMMAND  "open"
-#elif XASH_PSP
-	#define OS_LIB_EXT    "prx"
 #endif
 
 #if !XASH_WIN32
@@ -94,11 +96,11 @@ GNU General Public License for more details.
 
 #include "build.h"
 
-#if defined __i386__ &&  defined __GNUC__
-#define GAME_EXPORT __attribute__((force_align_arg_pointer))
-#else
-#define GAME_EXPORT
+#if !XASH_64BIT
+	#error "only 64 bit targets are supported"
 #endif
+
+#define GAME_EXPORT
 
 #if !XASH_WIN32
 	#if XASH_APPLE
@@ -142,11 +144,6 @@ GNU General Public License for more details.
 		#define LoadLibrary( x ) dlopen( x, RTLD_NOW )
 		#define GetProcAddress( x, y ) dlsym( x, y )
 		#define FreeLibrary( x ) dlclose( x )
-	#elif XASH_DOS4GW
-		#define PATH_SPLITTER "\\"
-		#define LoadLibrary( x ) (0)
-		#define GetProcAddress( x, y ) (0)
-		#define FreeLibrary( x ) (0)
 	#endif
 
 	typedef void* HANDLE;

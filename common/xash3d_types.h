@@ -21,9 +21,6 @@
 #define MAX_CLIENTS     (1<<MAX_CLIENT_BITS)// 5 bits == 32 clients ( int32 limit )
 
 // platform-specific alignment for types, to not break ABI
-#if XASH_PSP
-	#define MAYBE_ALIGNED( x ) __attribute__(( aligned( 16 )))
-#endif
 
 #if !defined( MAYBE_ALIGNED )
 	#define MAYBE_ALIGNED( x )
@@ -69,7 +66,7 @@ enum { false, true };
 #endif
 typedef int qboolean;
 
-#if XASH_LOW_MEMORY == 1 || XASH_PSP
+#if XASH_LOW_MEMORY == 1
 	#define MAX_QPATH 48
 	#define MAX_MODS  16
 #elif XASH_LOW_MEMORY == 2
@@ -92,12 +89,7 @@ typedef int qboolean;
 #define ColorIndex( c )	   ((( c ) - '0' ) & 7 )
 
 #if defined( __GNUC__ )
-	#if defined( __i386__ )
-		#define EXPORT         __attribute__(( visibility( "default" ), force_align_arg_pointer ))
-		#define GAME_EXPORT    __attribute__(( force_align_arg_pointer ))
-	#else // !defined( __i386__ )
 		#define EXPORT __attribute__(( visibility ( "default" )))
-	#endif // !defined( __i386__ )
 
 	#if __GNUC__ >= 11
 		// might want to set noclone due to https://gcc.gnu.org/bugzilla/show_bug.cgi?id=116893
@@ -259,13 +251,8 @@ typedef int qboolean;
 #endif
 
 // at least, statically check size of some public structures
-#if XASH_64BIT
 	#define STATIC_CHECK_SIZEOF( type, size32, size64 ) \
 		STATIC_ASSERT( sizeof( type ) == size64, #type " unexpected size" )
-#else
-	#define STATIC_CHECK_SIZEOF( type, size32, size64 ) \
-		STATIC_ASSERT( sizeof( type ) == size32, #type " unexpected size" )
-#endif
 
 #define Swap32( x ) (((uint32_t)((( x ) & 255 ) << 24 )) + ((uint32_t)(((( x ) >> 8 ) & 255 ) << 16 )) + ((uint32_t)((( x ) >> 16 ) & 255 ) << 8 ) + ((( x ) >> 24 ) & 255 ))
 #define Swap16( x ) ((uint16_t)((((uint16_t)( x ) >> 8 ) & 255 ) + (((uint16_t)( x ) & 255 ) << 8 )))

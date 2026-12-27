@@ -39,16 +39,6 @@ SETUP BACKENDS DEFINITIONS
 		#define XASH_INPUT     INPUT_EVDEV
 		#define XASH_SOUND     SOUND_ALSA
 		#define XASH_USE_EVDEV 1
-	#elif XASH_DOS4GW
-		#define XASH_VIDEO     VIDEO_DOS
-		#define XASH_REDUCE_FD 1 // usually only 10-20 fds available
-	#elif XASH_PSP
-		#define XASH_VIDEO     VIDEO_PSP
-		#define XASH_INPUT     INPUT_PSP
-		#define XASH_SOUND     SOUND_PSP
-		#define XASH_REDUCE_FD 1
-		#define XASH_NO_TOUCH  1
-		#define XASH_NO_ZIP    1
 	#elif XASH_PS4 // the video, sound and input are ours, see engine/platform/ps4
 		#define XASH_VIDEO     VIDEO_PS4
 		#define XASH_INPUT     INPUT_PS4
@@ -68,8 +58,6 @@ SETUP BACKENDS DEFINITIONS
 		#define XASH_MESSAGEBOX MSGBOX_WIN32
 	#elif XASH_NSWITCH
 		#define XASH_MESSAGEBOX MSGBOX_NSWITCH
-	#elif XASH_PSP
-		#define XASH_MESSAGEBOX MSGBOX_PSP
 	#else // !XASH_WIN32
 		#define XASH_MESSAGEBOX MSGBOX_STDERR
 	#endif // !XASH_WIN32
@@ -83,10 +71,6 @@ SETUP BACKENDS DEFINITIONS
 		#define XASH_TIMER TIMER_SDL
 	#elif XASH_WIN32
 		#define XASH_TIMER TIMER_WIN32
-	#elif XASH_DOS4GW
-		#define XASH_TIMER TIMER_DOS
-	#elif XASH_PSP
-		#define XASH_TIMER TIMER_PSP
 	#elif XASH_PS4
 		#define XASH_TIMER TIMER_PS4
 	#else // !XASH_WIN32
@@ -105,9 +89,7 @@ SETUP BACKENDS DEFINITIONS
 	#endif
 #endif
 
-#if XASH_PSP
-	#define XASH_PSP LIB_PSP
-#elif defined( XASH_STATIC_LIBS )
+#if defined( XASH_STATIC_LIBS )
 	#define XASH_LIB LIB_STATIC
 	#define XASH_INTERNAL_GAMELIBS
 	#define XASH_ALLOW_SAVERESTORE_OFFSETS
@@ -151,16 +133,8 @@ Default build-depended cvar and constant values
 	#define DEFAULT_MODE_WIDTH   1280
 	#define DEFAULT_MODE_HEIGHT  720
 	#define DEFAULT_ALLOWCONSOLE 1
-#elif XASH_PSVITA
-	#define DEFAULT_TOUCH_ENABLE "1"
-	#define DEFAULT_M_IGNORE     "1"
-	#define DEFAULT_MODE_WIDTH   960
-	#define DEFAULT_MODE_HEIGHT  544
-	#define DEFAULT_ALLOWCONSOLE 1
 #elif XASH_PS4
 	#define DEFAULT_ALLOWCONSOLE 1
-#elif XASH_ANDROID
-	#define DEFAULT_TOUCH_ENABLE "1"
 #elif XASH_SAILFISH
 	#define DEFAULT_TOUCH_ENABLE "1"
 	#define DEFAULT_M_IGNORE     "1"
@@ -205,9 +179,7 @@ Default build-depended cvar and constant values
 
 
 #ifndef DEFAULT_ACCELERATED_RENDERER
-	#if XASH_PSP
-		#define DEFAULT_ACCELERATED_RENDERER "gu"
-	#elif XASH_MOBILE_PLATFORM
+	#if XASH_MOBILE_PLATFORM
 		#define DEFAULT_ACCELERATED_RENDERER "gles1"
 	#elif XASH_IOS
 		#define DEFAULT_ACCELERATED_RENDERER "gles2"

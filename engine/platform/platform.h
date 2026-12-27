@@ -67,7 +67,7 @@ qboolean IOS_Vibrate( float time, int low_freq, int high_freq );
 #endif
 
 // walks the direct dependency list of a game library image loaded from disk
-#if XASH_LIB == LIB_STATIC || XASH_ANDROID || XASH_IOS || XASH_PSVITA || XASH_NSWITCH || XASH_PS4
+#if XASH_LIB == LIB_STATIC || XASH_IOS || XASH_NSWITCH || XASH_PS4
 static inline qboolean Platform_CheckLibraryDirectDependency( const byte *data, size_t size, const char *depname )
 {
 	return false;
@@ -101,15 +101,6 @@ void SDLash_NanoSleep( int nsec );
 qboolean SDLash_GyroIsAvailable( void );
 #endif
 
-#if XASH_ANDROID
-const char *Android_GetAndroidID( void );
-const char *Android_LoadID( void );
-void Android_SaveID( const char *id );
-void Android_Init( void );
-void *Android_GetNativeObject( const char *name );
-void Android_GetWindowInsets( float insets[4] );
-void Android_Shutdown( void );
-#endif
 
 #if XASH_SAILFISH && !XASH_DEDICATED
 void Sailfish_Init( void );
@@ -158,13 +149,6 @@ void NSwitch_Init( void );
 void NSwitch_Shutdown( void );
 #endif
 
-#if XASH_PSVITA
-void PSVita_Init( void );
-void PSVita_Shutdown( void );
-qboolean PSVita_GetBasePath( char *buf, const size_t buflen );
-int PSVita_GetArgv( int in_argc, char **in_argv, char ***out_argv );
-void PSVita_InputUpdate( void );
-#endif
 
 #if XASH_PS4
 void PS4_Init( void );
@@ -183,10 +167,6 @@ void PS4_FramePresented( void );
 void PS4_AllowHideSplash( void );
 #endif
 
-#if XASH_DOS
-void DOS_Init( void );
-void DOS_Shutdown( void );
-#endif
 
 #if XASH_LINUX
 void Linux_Init( void );
@@ -212,16 +192,10 @@ static inline void Platform_Init( qboolean con_showalways )
 	Posix_InitConsole( );
 #endif
 
-#if XASH_ANDROID
-	Android_Init( );
-#elif XASH_NSWITCH
+#if XASH_NSWITCH
 	NSwitch_Init( );
-#elif XASH_PSVITA
-	PSVita_Init( );
 #elif XASH_PS4
 	PS4_Init( );
-#elif XASH_DOS
-	DOS_Init( );
 #elif XASH_WIN32
 	Win32_Init( con_showalways );
 #elif XASH_LINUX
@@ -241,12 +215,8 @@ static inline void Platform_Shutdown( void )
 
 #if XASH_NSWITCH
 	NSwitch_Shutdown( );
-#elif XASH_PSVITA
-	PSVita_Shutdown( );
 #elif XASH_PS4
 	PS4_Shutdown( );
-#elif XASH_DOS
-	DOS_Shutdown( );
 #elif XASH_WIN32
 	Win32_Shutdown( );
 #elif XASH_LINUX
@@ -300,7 +270,7 @@ static inline qboolean Platform_NanoSleep( int nsec )
 #endif
 }
 
-#if XASH_WIN32 || XASH_FREEBSD || XASH_NETBSD || XASH_OPENBSD || XASH_ANDROID || XASH_LINUX || XASH_APPLE
+#if XASH_WIN32 || XASH_FREEBSD || XASH_NETBSD || XASH_OPENBSD || XASH_LINUX || XASH_APPLE
 void Sys_SetupCrashHandler( const char *argv0 );
 void Sys_RestoreCrashHandler( void );
 #else
@@ -315,12 +285,6 @@ static inline void Sys_RestoreCrashHandler( void )
 
 static inline qboolean Platform_LibraryExists( const char *name, qboolean gamedironly )
 {
-#if XASH_ANDROID
-	// when libs come from a separate APK (cs16client, tf15client, …) we can't see them
-	// from the VFS; trust the launcher.
-	if( !COM_StringEmptyOrNULL( getenv( "XASH3D_GAMELIBDIR" )))
-		return true;
-#endif
 #if XASH_PS4
 	// game libraries can be shipped in the package, see lib_ps4.c
 	if( PS4_PackageLibraryExists( name ))
@@ -399,7 +363,7 @@ qboolean Platform_MouseConnected( void );
 static inline qboolean Platform_MouseConnected( void ) { return true; }
 #endif
 
-#if XASH_SDL || XASH_DOS
+#if XASH_SDL
 void Platform_RunEvents( void );
 void Platform_MouseMove( float *x, float *y );
 #elif XASH_PS4 // the gamepad, keyboard and mouse are polled in Platform_RunEvents
@@ -416,7 +380,7 @@ static inline void Platform_MouseMove( float *x, float *y )
 
 // rect is the area where the text is edited, in render coordinates, so the platform
 // might keep it visible when it shows the on-screen keyboard over the game
-#if XASH_SDL >= 2 || XASH_PSVITA || XASH_DOS || XASH_USE_EVDEV || XASH_PS4
+#if XASH_SDL >= 2 || XASH_USE_EVDEV || XASH_PS4
 void Platform_EnableTextInput( qboolean enable, int x, int y, int w, int h );
 #else
 static inline void Platform_EnableTextInput( qboolean enable, int x, int y, int w, int h ) { }
@@ -551,47 +515,7 @@ qboolean VoiceCapture_Lock( qboolean lock );
 // this allows to make break in current line, without entering libc code
 // libc built with -fomit-frame-pointer may just eat stack frame (hello, glibc), making entering libc even more useless
 // calling syscalls directly allows to make break like if it was asm("int $3") on x86
-#if XASH_LINUX && XASH_X86
-	#define INLINE_RAISE(x) asm volatile( "int $3;" );
-	#define INLINE_NANOSLEEP1() // nothing!
-#elif XASH_LINUX && XASH_ARM && !XASH_64BIT
-	#include <sys/syscall.h>
-	#include <sys/types.h>
-	#define INLINE_RAISE(x) do \
-		{ \
-			int raise_pid = getpid(); \
-			pid_t raise_tid = Linux_GetProcessID(); \
-			int raise_sig = (x); \
-			__asm__ volatile (  \
-				"push {r7}\n\t" \
-				"mov r7,#268\n\t" \
-				"mov r0,%0\n\t" \
-				"mov r1,%1\n\t" \
-				"mov r2,%2\n\t" \
-				"svc 0\n\t" \
-				"pop {r7}\n\t" \
-				: \
-				: "r"(raise_pid), "r"(raise_tid), "r"(raise_sig) \
-				: "r0", "r1", "r2", "memory" \
-			); \
-		} while( 0 )
-	#define INLINE_NANOSLEEP1() do \
-		{ \
-			struct timespec ns_t1 = {1, 0}; \
-			struct timespec ns_t2 = {0, 0}; \
-			__asm__ volatile ( \
-				"push {r7}\n\t" \
-				"mov r7,#162\n\t" \
-				"mov r0,%0\n\t" \
-				"mov r1,%1\n\t" \
-				"svc 0\n\t" \
-				"pop {r7}\n\t" \
-				: \
-				: "r"(&ns_t1), "r"(&ns_t2) \
-				: "r0", "r1", "memory" \
-			); \
-		} while( 0 )
-#elif XASH_LINUX && XASH_ARM && XASH_64BIT
+#if XASH_LINUX && XASH_ARM
 	#include <sys/syscall.h>
 	#include <sys/types.h>
 	#define INLINE_RAISE(x) do \
@@ -649,8 +573,6 @@ static inline void Platform_GetWindowInsets( void *window, float insets[4] )
 {
 #if XASH_IOS && XASH_SDL == 2
 	IOS_GetWindowInsets( window, insets );
-#elif XASH_ANDROID && XASH_SDL == 2
-	Android_GetWindowInsets( insets );
 #else
 	insets[0] = insets[1] = insets[2] = insets[3] = 0.0f;
 #endif

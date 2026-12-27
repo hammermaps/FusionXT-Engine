@@ -3016,7 +3016,6 @@ Free strings on server stop. Reset string pointer on 64 bits
 */
 void SV_EmptyStringPool( qboolean clear_stats )
 {
-#if XASH_64BIT
 	if( str64.dynamic ) // switch only after array fill (more space for multiplayer games)
 	{
 		str64.pstringbase = str64.pstringarray;
@@ -3034,7 +3033,6 @@ void SV_EmptyStringPool( qboolean clear_stats )
 		str64.numdups = 0;
 		str64.numoverflows = 0;
 	}
-#endif // !XASH_64BIT
 }
 
 /*
@@ -3048,7 +3046,6 @@ this helps not to lose strings that belongs to static game part
 */
 void SV_SetStringArrayMode( qboolean dynamic )
 {
-#if XASH_64BIT
 	Con_Reportf( "%s(%d) %d\n", __func__, dynamic, str64.dynamic );
 
 	if( dynamic == str64.dynamic )
@@ -3057,10 +3054,9 @@ void SV_SetStringArrayMode( qboolean dynamic )
 	str64.dynamic = dynamic;
 
 	SV_EmptyStringPool( false );
-#endif // !XASH_64BIT
 }
 
-#if XASH_AMD64 && XASH_LINUX && !XASH_ANDROID
+#if XASH_AMD64 && XASH_LINUX
 #define USE_MMAP 1
 #include <sys/mman.h>
 #endif
@@ -3077,7 +3073,6 @@ this case need patched game dll with SV_MakeString checking ptrdiff size
 */
 static void SV_AllocStringPool( void )
 {
-#if XASH_64BIT
 	void *ptr = NULL;
 	string lenstr;
 
@@ -3154,16 +3149,12 @@ static void SV_AllocStringPool( void )
 	str64.pstringbase = str64.poldstringbase = ptr;
 	str64.plast = (byte*)ptr + 1;
 	svgame.globals->pStringBase = ptr;
-#else // !XASH_64BIT
-	svgame.globals->pStringBase = "";
-#endif // !XASH_64BIT
 
 	svgame.stringspool = Mem_AllocPool( "Server Strings" );
 }
 
 static void SV_FreeStringPool( void )
 {
-#if XASH_64BIT
 	Con_Reportf( "%s()\n", __func__ );
 
 #if USE_MMAP
@@ -3174,9 +3165,6 @@ static void SV_FreeStringPool( void )
 	{
 		Mem_Free( str64.staticstringarray );
 	}
-#else // !XASH_64BIT
-	Mem_FreePool( &svgame.stringspool );
-#endif // !XASH_64BIT
 }
 
 /*
@@ -3262,7 +3250,6 @@ string_t GAME_EXPORT SV_AllocString( const char *szValue )
 		return i;
 	}
 
-#if XASH_64BIT
 	if( !str64.allowdup )
 	{
 		for( dupe_string = str64.poldstringbase + 1; dupe_string < str64.plast; dupe_string += Q_strlen( dupe_string ) + 1 )
@@ -3303,14 +3290,10 @@ string_t GAME_EXPORT SV_AllocString( const char *szValue )
 	Mem_Free( processed_string );
 
 	return dupe_string - svgame.globals->pStringBase;
-#else // !XASH_64BIT
-	return processed_string - svgame.globals->pStringBase;
-#endif // !XASH_64BIT
 }
 
 void SV_PrintStr64Stats_f( void )
 {
-#if XASH_64BIT
 	Con_Printf( "====================\n" );
 	Con_Printf( "64 bit string pool statistics\n" );
 	Con_Printf( "====================\n" );
@@ -3319,9 +3302,6 @@ void SV_PrintStr64Stats_f( void )
 	Con_Printf( "maximum array usage: %zu\n", str64.maxalloc );
 	Con_Printf( "overflow counter: %zu\n", str64.numoverflows );
 	Con_Printf( "dup string counter: %zu\n", str64.numdups );
-#else // !XASH_64BIT
-	Con_Printf( "Not implemented\n" );
-#endif // !XASH_64BIT
 }
 
 /*
@@ -3335,7 +3315,6 @@ string_t SV_MakeString( const char *szValue )
 {
 	if( svgame.physFuncs.pfnMakeString != NULL )
 		return svgame.physFuncs.pfnMakeString( szValue );
-#if XASH_64BIT
 	{
 		long long ptrdiff = szValue - svgame.globals->pStringBase;
 		if( ptrdiff > INT_MAX || ptrdiff < INT_MIN )
@@ -3343,9 +3322,6 @@ string_t SV_MakeString( const char *szValue )
 		else
 			return (int)ptrdiff;
 	}
-#else // !XASH_64BIT
-	return szValue - svgame.globals->pStringBase;
-#endif // !XASH_64BIT
 }
 
 /*

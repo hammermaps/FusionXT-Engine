@@ -84,18 +84,7 @@ static void Sys_StackTrace( PEXCEPTION_POINTERS pInfo )
 
 	SymInitialize( process, NULL, TRUE );
 
-#ifdef _M_IX86
-	DWORD image = IMAGE_FILE_MACHINE_I386;
-	STACKFRAME64 stackframe =
-	{
-		.AddrPC.Offset = context.Eip,
-		.AddrPC.Mode = AddrModeFlat,
-		.AddrFrame.Offset = context.Ebp,
-		.AddrFrame.Mode = AddrModeFlat,
-		.AddrStack.Offset = context.Esp,
-		.AddrStack.Mode = AddrModeFlat,
-	};
-#elif _M_X64
+#if _M_X64
 	DWORD image = IMAGE_FILE_MACHINE_AMD64;
 	STACKFRAME64 stackframe =
 	{

@@ -106,11 +106,7 @@ struct convar_s {
 };
 typedef struct convar_s convar_t;
 
-#if XASH_64BIT
 #define CVAR_SENTINEL (uintptr_t)0xDEADBEEFDEADBEEF
-#else
-#define CVAR_SENTINEL (uintptr_t)0xDEADBEEF
-#endif
 
 #define CVAR_CHECK_SENTINEL( cv )	((uintptr_t)(cv)->next == CVAR_SENTINEL)
 

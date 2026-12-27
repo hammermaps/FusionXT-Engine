@@ -19,7 +19,3 @@ GNU General Public License for more details.
 #include <stdint.h>
 
 #define CALCULATE_ADDRESS( base, offset ) ((uint8_t *)( base ) + (uintptr_t)( offset ))
-
-FARPROC MemoryGetProcAddress( void *module, const char *name );
-void MemoryFreeLibrary( void *hInstance );
-void *MemoryLoadLibrary( const char *name );

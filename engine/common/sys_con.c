@@ -14,14 +14,8 @@ GNU General Public License for more details.
 */
 
 #include "common.h"
-#if XASH_ANDROID
-#include <android/log.h>
-#endif
 #include <string.h>
 #include <errno.h>
-#if XASH_IRIX
-#include <sys/time.h>
-#endif
 #include "xash3d_mathlib.h"
 #if XASH_WIN32
 #include <io.h>
@@ -263,9 +257,6 @@ static void Sys_WriteLogfile( int fd, const char *logtime, size_t logtime_len, c
 
 static void Sys_PrintStdout( const char *logtime, size_t logtime_len, const char *msg, const char *stripped )
 {
-#if XASH_ANDROID && !XASH_DEDICATED
-	__android_log_write( ANDROID_LOG_INFO, "Xash", stripped );
-#endif // XASH_ANDROID && !XASH_DEDICATED
 
 #if TARGET_OS_IOS
 	void IOS_Log( const char * );
@@ -277,13 +268,7 @@ static void Sys_PrintStdout( const char *logtime, size_t logtime_len, const char
 	fprintf( stderr, "%s %s", logtime, stripped );
 #endif // XASH_NSWITCH && NSWITCH_DEBUG
 
-#if XASH_PSVITA
-	// spew to stderr only in developer mode
-	if( host_developer.value )
-	{
-		fprintf( stderr, "%s %s", logtime, stripped );
-	}
-#elif XASH_PS4
+#if XASH_PS4
 	// no console, written directly to file to survive crashes
 	PS4_Log( "%s %s", logtime, stripped );
 #endif

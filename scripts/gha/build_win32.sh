@@ -7,10 +7,6 @@ cd "$BUILDDIR" || die
 
 WAF_EXTRA_ARGS=""
 
-if [ "$ARCH" = "amd64" ]; then # we need enabling 64-bit target only on Intel-compatible CPUs
-	WAF_EXTRA_ARGS="-8"
-fi
-
 if [ -d "ffmpeg" ]; then
 	export PKGCONFIG="$PWD/pkgconf/bin/pkgconf.exe"
 	export PKG_CONFIG_PATH="$PWD/ffmpeg/lib/pkgconfig"
@@ -25,10 +21,7 @@ fi
 ./waf.bat build || die
 ./waf.bat install --destdir=. || die
 
-if [ "$ARCH" = "i386" ]; then
-	cp -v SDL3_VC/lib/x86/SDL3.dll . # Install SDL3
-	cp -v SDL3_VC/lib/x86/SDL3.pdb .
-elif [ "$ARCH" = "amd64" ]; then
+if [ "$ARCH" = "amd64" ]; then
 	cp -v SDL3_VC/lib/x64/SDL3.dll .
 	cp -v SDL3_VC/lib/x64/SDL3.pdb .
 else
@@ -44,10 +37,6 @@ echo "Latest installed Windows SDK is $WINSDK_LATEST"
 
 "C:/Program Files (x86)/Windows Kits/10/bin/$WINSDK_LATEST/x64/signtool.exe" \
 	sign //f scripts/fwgs.pfx //fd SHA256 //p "$FWGS_PFX_PASSWORD" ./*.dll ./*.exe
-
-if [ "$ARCH" = "i386" ]; then # VGUI is already signed
-	cp 3rdparty/vgui_support/vgui-dev/lib/win32_vc6/vgui.dll .
-fi
 
 mkdir -p artifacts/
 7z a -t7z "artifacts/xash3d-fwgs-win32-$ARCH.7z" -m0=lzma2 -mx=9 -mfb=64 -md=32m -ms=on \

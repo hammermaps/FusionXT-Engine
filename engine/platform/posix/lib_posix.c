@@ -21,21 +21,14 @@ GNU General Public License for more details.
 #if XASH_NSWITCH
 	#define SOLDER_LIBDL_COMPAT
 	#include <solder.h>
-#elif XASH_PSVITA
-	#define VRTLD_LIBDL_COMPAT
-	#include <vrtld.h>
 #else
 	#include <dlfcn.h>
 #endif
 
-#ifdef XASH_IRIX
-#include "platform/irix/dladdr.h"
-#endif
 #include "common.h"
 #include "library.h"
 #include "filesystem.h"
 #include "server.h"
-#include "platform/android/lib_android.h"
 
 #ifdef XASH_NO_LIBDL
 void *dlsym( void *handle, const char *symbol )
@@ -67,7 +60,7 @@ int dladdr( const void *addr, Dl_info *info )
 }
 #endif // XASH_NO_LIBDL
 
-#if !XASH_APPLE && !XASH_ANDROID && !XASH_PSVITA && !XASH_NSWITCH
+#if !XASH_APPLE && !XASH_NSWITCH
 /*
 =============================================================================
 
@@ -278,7 +271,7 @@ qboolean Platform_CheckLibraryDirectDependency( const byte *data, size_t size, c
 
 	return false;
 }
-#endif // !XASH_APPLE && !XASH_ANDROID && !XASH_PSVITA && !XASH_NSWITCH
+#endif // !XASH_APPLE && !XASH_NSWITCH
 
 void *COM_LoadLibrary( const char *dllname, int build_ordinals_table, qboolean directpath )
 {

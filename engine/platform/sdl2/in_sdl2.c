@@ -175,7 +175,6 @@ int Platform_TranslateKeyLayout( int keynum )
 	return keynum;
 }
 
-#if !XASH_PSVITA
 
 /*
 =============
@@ -210,7 +209,6 @@ void Platform_EnableTextInput( qboolean enable, int x, int y, int w, int h )
 	SDL_StartTextInput();
 }
 
-#endif // !XASH_PSVITA
 
 /*
 ========================

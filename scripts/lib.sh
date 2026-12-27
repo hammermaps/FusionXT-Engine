@@ -19,8 +19,6 @@ get_ffmpeg_archive()
 
 	if [ "$GH_CPU_ARCH" == "amd64" ]; then
 		B=64
-	elif [ "$GH_CPU_ARCH" == "i386" ]; then
-		B=32
 	else
 		B="$GH_CPU_ARCH"
 	fi

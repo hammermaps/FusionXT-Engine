@@ -23,9 +23,6 @@ GNU General Public License for more details.
 // include it after because it breaks definitions in net_api.h wtf
 #include <SDL_syswm.h>
 
-#if XASH_PSVITA
-#include <vrtld.h>
-#endif // XASH_PSVITA
 
 // SDL got explicit always-on-top windows in 2.0.16; before that SetWindowFullscreen
 // raised a focused fullscreen window by itself, which is the behaviour being restored
@@ -343,11 +340,6 @@ void *GL_GetProcAddress( const char *name )
 {
 	void *func = SDL_GL_GetProcAddress( name );
 
-#if XASH_PSVITA
-	// try to find in main module
-	if( !func )
-		func = vrtld_dlsym( NULL, name );
-#endif
 
 	if( !func )
 	{

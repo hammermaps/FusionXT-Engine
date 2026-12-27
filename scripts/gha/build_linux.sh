@@ -11,18 +11,14 @@ fi
 # "booo, bash feature!"
 declare -A ARCH_TRIPLET CROSS_COMPILE_CC CROSS_COMPILE_CXX
 ARCH_TRIPLET[amd64]=x86_64-linux-gnu
-ARCH_TRIPLET[i386]=i386-linux-gnu
 ARCH_TRIPLET[arm64]=aarch64-linux-gnu
-ARCH_TRIPLET[armhf]=arm-linux-gnueabihf
 ARCH_TRIPLET[riscv64]=riscv64-linux-gnu
 ARCH_TRIPLET[ppc64el]=powerpc64le-linux-gnu
 CROSS_COMPILE_CC[amd64]=cc
 CROSS_COMPILE_CC[arm64]=cc
-CROSS_COMPILE_CC[i386]="cc -m32"
 CROSS_COMPILE_CXX[amd64]=c++
 CROSS_COMPILE_CXX[arm64]=c++
-CROSS_COMPILE_CXX[i386]="c++ -m32"
-for i in armhf riscv64 ppc64el; do
+for i in riscv64 ppc64el; do
 	CROSS_COMPILE_CC[$i]=${ARCH_TRIPLET[$i]}-gcc
 	CROSS_COMPILE_CXX[$i]=${ARCH_TRIPLET[$i]}-g++
 done
@@ -60,10 +56,6 @@ build_engine()
 	# Build engine
 	cd "$BUILDDIR" || die
 
-	if [ "$ARCH" = "amd64" ]; then # we need enabling 64-bit target only on Intel-compatible CPUs
-		WAF_EXTRA_ARGS="-8"
-	fi
-
 	if [ -d "ffmpeg" ]; then
 		WAF_EXTRA_ARGS+=" --enable-ffmpeg --enable-ffmpeg-dlopen"
 	fi
@@ -84,10 +76,6 @@ deploy_engine()
 	./waf install --destdir="$APPDIR" || die
 
 	cp -av SDL3_linux/lib/libSDL3.so* "$APPDIR/"
-
-	if [ "$GH_CPU_ARCH" = "i386" ]; then
-		cp -av 3rdparty/vgui_support/vgui-dev/lib/vgui.so "$APPDIR/"
-	fi
 
 	if [ -d "ffmpeg" ]; then
 		cp -av ffmpeg/lib/libav* ffmpeg/lib/libsw* "$APPDIR/"

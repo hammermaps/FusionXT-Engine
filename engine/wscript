@@ -65,7 +65,7 @@ def options(opt):
 
 def find_sdl(conf):
 	err_msg = '%s not available! If you want to build dedicated server, specify --dedicated'
-	if conf.env.DEST_OS in ['nswitch', 'psvita']:
+	if conf.env.DEST_OS == 'nswitch':
 		err_msg = '%s not available!'
 
 	conf.load('sdl2')
@@ -82,8 +82,6 @@ def configure(conf):
 	# Common dependencies, will be linked to both dedicated server and client
 	if conf.env.DEST_OS == 'linux':
 		conf.check_cc(lib='rt')
-		if conf.env.MAGX:
-			conf.define('XASH_CRASHHANDLER', 0)
 	elif conf.env.DEST_OS == 'haiku':
 		conf.env.LIB_HAIKU = ['network']
 		conf.env.LIBPATH_HAIKU = ['/boot/system/lib']
@@ -91,8 +89,6 @@ def configure(conf):
 		conf.env.CFLAGS += ['-mllvm', '-wasm-enable-sjlj']
 	elif conf.env.DEST_OS == 'sunos':
 		conf.check_cc(lib='socket')
-	elif conf.env.DEST_OS == 'dos':
-		conf.options.STATIC = True
 
 	if conf.env.DEST_OS != 'win32':
 		conf.check(features='c cprogram',
@@ -108,11 +104,8 @@ def configure(conf):
 
 	# Client-only dependencies
 	if conf.env.CLIENT:
-		if conf.env.DEST_OS in ['nswitch', 'psvita']:
+		if conf.env.DEST_OS == 'nswitch':
 			extra_libs = ['-lm']
-			if conf.env.DEST_OS == 'psvita':
-				extra_libs = ['-lstdc++', '-lm', '-lSceShaccCgExt', '-lSceShaccCg_stub', '-ltaihen_stub', '-lSceKernelDmacMgr_stub']
-
 			conf.env.append_unique('CXXFLAGS', ['-Wl,--no-undefined'])
 			conf.env.append_unique('CFLAGS', ['-Wl,--no-undefined'])
 
@@ -120,8 +113,7 @@ def configure(conf):
 			find_sdl(conf)
 			for lib in extra_libs: conf.env.LDFLAGS.remove(lib)
 
-			if conf.env.DEST_OS == 'nswitch': # remove libstdc++ linking from SDL2, we link it later
-				conf.env.LIB_SDL2.remove('stdc++')
+			conf.env.LIB_SDL2.remove('stdc++') # remove libstdc++ linking from SDL2, we link it later
 		elif conf.env.DEST_OS == 'ps4':
 			# no SDL, video, sound and input are in platform/ps4
 			conf.env.LIB_PS4CLIENT_SYS = ['SceImeDialog', 'SceCommonDialog', 'SceAudioIn', 'SceAudioOut', 'ScePad', 'SceUserService', 'SceSysmodule', 'SceKeyboard', 'SceMouse']
@@ -144,7 +136,7 @@ def configure(conf):
 		conf.env.STATIC = True
 		conf.define('XASH_NO_LIBDL', 1)
 
-	if not conf.env.DEST_OS in ['win32', 'android']:
+	if conf.env.DEST_OS != 'win32':
 		conf.check_pthreads(mode='c')
 	
 	for i in get_frameworks(conf.env):
@@ -197,15 +189,11 @@ def build(bld):
 	# include platform-specific sources, this shall not fail if directory doesn't exist
 	source += bld.path.ant_glob('platform/%s/*.c' % bld.env.DEST_OS)
 
-	# Android _is_ Linux based, after all
-	if bld.env.DEST_OS == 'android':
-		source += bld.path.ant_glob('platform/linux/*.c')
-
 	# include common POSIX conformant code
 	if bld.env.DEST_OS == 'ps4':
 		# kernel loads modules, see platform/ps4/lib_ps4.c
 		source += bld.path.ant_glob('platform/posix/*.c', excl='platform/posix/lib_posix.c')
-	elif bld.env.DEST_OS not in ['win32', 'dos']:
+	elif bld.env.DEST_OS != 'win32':
 		source += bld.path.ant_glob('platform/posix/*.c')
 	if bld.env.IOS:
 		source += bld.path.ant_glob('platform/ios/*.m')
@@ -229,15 +217,8 @@ def build(bld):
 		# we can't do this right away because std::filesystem will complain about not having pathconf(),
 		# which we have defined in sys_nswitch.c
 		bld.env.LDFLAGS += ['-v', '-Wl,--whole-archive', '-lstdc++', '-Wl,--no-whole-archive', '-lm']
-	elif bld.env.DEST_OS == 'psvita':
-		libs += ['VRTLD']
-		# HACK: link in the entirety of libstdc++ so that dynamic libs could use all of it without manual exporting
-		# also link in all the funky dependencies that aren't in SDL2's LDFLAGS
-		bld.env.LDFLAGS += ['-Wl,--whole-archive', '-lstdc++', '-lpthread', '-Wl,--no-whole-archive',
-			'-lm', '-lSceShaccCgExt', '-lkubridge_stub', '-ltaihen_stub', '-lSceShaccCg_stub', '-lSceKernelModulemgr_stub', '-lSceSblSsMgr_stub', '-lSceVshBridge_stub', '-lSceKernelDmacMgr_stub', '-lSceLibKernel_stub',
-		]
 	else: # POSIX
-		libs += ['M', 'RT', 'PTHREAD', 'ASOUND', 'HAIKU', 'MAGX', 'LOG', 'SOCKET']
+		libs += ['M', 'RT', 'PTHREAD', 'ASOUND', 'HAIKU', 'SOCKET']
 		libs += get_frameworks(bld.env)
 		if not bld.env.STATIC:
 			libs += ['DL']
@@ -315,12 +296,7 @@ def build(bld):
 				source += bld.path.ant_glob('platform/sailfish/*.c')
 				libs += ['GIO', 'AUDIORESOURCE', 'WAYLAND_CLIENT']
 
-		# Android port is linked differently
-		if bld.env.DEST_OS == 'android':
-			f = bld.shlib
-			install_path = bld.env.LIBDIR
-			defines += ['XASH_ENABLE_MAIN=1', 'XASH_SDLMAIN=1']
-		elif not bld.env.LAUNCHER and not bld.env.IOS:
+		if not bld.env.LAUNCHER and not bld.env.IOS:
 			f = bld.program
 			install_path = bld.env.BINDIR
 			defines += ['XASH_ENABLE_MAIN=1']
@@ -328,7 +304,7 @@ def build(bld):
 			f = bld.shlib
 			install_path = bld.env.LIBDIR
 
-		if bld.env.DEST_OS in ['nswitch', 'psvita', 'emscripten']:
+		if bld.env.DEST_OS in ['nswitch', 'emscripten']:
 			install_path = None
 
 		linkflags = []

@@ -29,8 +29,6 @@ GNU General Public License for more details.
 	#include <direct.h>
 	#include <io.h>
 	#include "utflib.h"
-#elif XASH_DOS4GW
-	#include <direct.h>
 #else
 	#include <dirent.h>
 #endif
@@ -66,7 +64,7 @@ GNU General Public License for more details.
 	#define S_ISDIR( m ) ( FBitSet( m, S_IFMT ) == S_IFDIR )
 #endif
 
-#if !XASH_PSVITA && !XASH_NSWITCH && !XASH_PS4
+#if !XASH_NSWITCH && !XASH_PS4
 	#define HAVE_DUP
 #endif
 
@@ -191,10 +189,6 @@ void listdirectory( stringlist_t *list, const char *path, qboolean dirs_only )
 	closedir( dir );
 #endif // !XASH_WIN32
 
-#if XASH_DOS4GW
-	// convert names to lowercase because 8.3 always in CAPS
-	listlowercase( list );
-#endif // XASH_DOS4GW
 }
 
 /*

@@ -37,12 +37,10 @@ GNU General Public License for more details.
 #define SNOOZE_ESCALATION_MS   ( 2 * 24 * 60 * 60 * 1000LL ) // snooze shrinks to nothing over this much skipping
 #define CHANGELOG_MAX_LINES    15
 
-#if XASH_ARM && XASH_64BIT
+#if XASH_ARM
 #define RPM_ARCH "aarch64"
 #elif XASH_ARM
 #define RPM_ARCH "armv7hl"
-#elif XASH_X86
-#define RPM_ARCH "i486"
 #else
 #define RPM_ARCH "x86_64"
 #endif

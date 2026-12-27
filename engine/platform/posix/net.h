@@ -17,9 +17,7 @@ GNU General Public License for more details.
 
 #include <sys/types.h>
 #include <sys/socket.h>
-#if !XASH_PSVITA
 #include <sys/ioctl.h>
-#endif
 #if XASH_SUNOS // TODO: figure out if we need this header on other systems
 #include <sys/filio.h>
 #endif
@@ -29,9 +27,6 @@ GNU General Public License for more details.
 #include <netdb.h>
 #include <errno.h>
 #include <fcntl.h>
-#if XASH_IRIX
-#include <sys/time.h>
-#endif
 
 #define WSAGetLastError()  errno
 #define WSAEINTR           EINTR
@@ -72,16 +67,12 @@ GNU General Public License for more details.
 #define WSAEHOSTDOWN       EHOSTDOWN
 
 
-#ifndef XASH_DOS4GW
 #define INVALID_SOCKET -1
 #define SOCKET_ERROR -1
 
-#if !XASH_PSVITA
 #define ioctlsocket ioctl
-#endif // !XASH_PSVITA
 
 #define closesocket close
-#endif
 
 #define SOCKET int
 

@@ -135,7 +135,7 @@ static void NET_ClearLagData( qboolean bClient, qboolean bServer );
 
 qboolean NET_IsSocketError( int retval )
 {
-#if XASH_WIN32 || XASH_DOS4GW
+#if XASH_WIN32
 	return retval == SOCKET_ERROR ? true : false;
 #else
 	return retval < 0 ? true : false;
@@ -144,7 +144,7 @@ qboolean NET_IsSocketError( int retval )
 
 qboolean NET_IsSocketValid( int socket )
 {
-#if XASH_WIN32 || XASH_DOS4GW
+#if XASH_WIN32
 	return socket != INVALID_SOCKET;
 #else
 	return socket >= 0;

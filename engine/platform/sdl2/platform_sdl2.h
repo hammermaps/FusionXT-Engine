@@ -21,9 +21,6 @@ GNU General Public License for more details.
 #include "platform.h"
 
 // phone vibrator via SDL haptic (VIBRATOR_SERVICE), Android only, see platform/sdl*/vibrate_sdl*.c
-#if XASH_ANDROID
-#define XASH_DEVICE_HAPTIC 1
-#endif
 
 // window management
 void VID_RestoreScreenResolution( window_mode_t window_mode );
