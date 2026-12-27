@@ -1163,7 +1163,8 @@ void CL_ParseClientData( sizebuf_t *msg, connprotocol_t proto )
 		Delta_ReadGSFields( msg, DT_CLIENTDATA_T, from_cd, to_cd, cl.mtime[0] );
 	else MSG_ReadClientData( msg, from_cd, to_cd, cl.mtime[0] );
 
-	const int weapon_bits = COM_IsGoldSrcWONProtocol( proto ) ? MAX_GOLDSRC_WON_WEAPON_BITS : MAX_WEAPON_BITS;
+	const int weapon_bits = COM_IsGoldSrcWONProtocol( proto ) ? MAX_GOLDSRC_WON_WEAPON_BITS :
+		proto == PROTO_CURRENT ? MAX_WEAPON_BITS : MAX_LEGACY_WEAPON_BITS;
 
 	for( uint k = 0; k < BIT( weapon_bits ); k++ )
 	{
