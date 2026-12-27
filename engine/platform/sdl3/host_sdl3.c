@@ -70,9 +70,12 @@ static void SDLash_KeyEvent( const SDL_KeyboardEvent *key )
 		// the console key closes the console regardless of the layout, everywhere else it's a character
 		qboolean console_key = keynum == SDL_SCANCODE_GRAVE && cls.key_dest == key_console;
 
+		// no text comes with Ctrl and a letter, so fields of the game get the key; AltGr is Ctrl+Alt on Windows
+		qboolean shortcut = cls.key_dest == key_game && FBitSet( SDL_GetModState( ), SDL_KMOD_CTRL ) && !FBitSet( SDL_GetModState( ), SDL_KMOD_ALT );
+
 		// ignore printable keys, they are coming through SDL_EVENT_TEXT_INPUT
 		// printable keys have keycode equal to their Unicode value, others have SDLK_SCANCODE_MASK set
-		if( !console_key && !FBitSet( key->key, SDLK_SCANCODE_MASK ) && !FBitSet( key->key, SDLK_EXTENDED_MASK ) && key->key >= 32 && key->key != 127 )
+		if( !console_key && !shortcut && !FBitSet( key->key, SDLK_SCANCODE_MASK ) && !FBitSet( key->key, SDLK_EXTENDED_MASK ) && key->key >= 32 && key->key != 127 )
 			return;
 
 		if( keynum >= SDL_SCANCODE_KP_1 && keynum <= SDL_SCANCODE_KP_0 )
