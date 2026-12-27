@@ -24,6 +24,7 @@
 #endif // !HLDEMO_BUILD
 
 #include <stdio.h>
+#include "printf_check.h"
 #include "custom.h"
 #include "cvardef.h"
 //
@@ -542,6 +543,7 @@ typedef int	(*APIFUNCTION2)( DLL_FUNCTIONS *pFunctionTable, int *interfaceVersio
 #define INTERFACE_VERSION		140
 #endif // !HLDEMO_BUILD
 
+#include "printf_check.h"
 #include <stdio.h>
 #include "custom.h"
 #include "cvardef.h"
@@ -657,7 +659,7 @@ typedef struct enginefuncs_s
 	void	(*pfnGetAimVector)( edict_t *ent, float speed, float *rgflReturn );
 	void	(*pfnServerCommand)( const char *str );
 	void	(*pfnServerExecute)( void );
-	void	(*pfnClientCommand)( edict_t* pEdict, const char *szFmt, ... );
+	void	(*pfnClientCommand)( edict_t* pEdict, const char *szFmt, ... ) PRINTF_CHECK( 2 );
 	void	(*pfnParticleEffect)( const float *org, const float *dir, float color, float count );
 	void	(*pfnLightStyle)( int style, const char *val );
 	int	(*pfnDecalIndex)( const char *name );
@@ -677,8 +679,8 @@ typedef struct enginefuncs_s
 	const char* (*pfnCVarGetString)( const char *szVarName );
 	void	(*pfnCVarSetFloat)( const char *szVarName, float flValue );
 	void	(*pfnCVarSetString)( const char *szVarName, const char *szValue );
-	void	(*pfnAlertMessage)( ALERT_TYPE atype, const char *szFmt, ... );
-	void	(*pfnEngineFprintf)( FILE *pfile, const char *szFmt, ... );
+	void	(*pfnAlertMessage)( ALERT_TYPE atype, const char *szFmt, ... ) PRINTF_CHECK( 2 );
+	void	(*pfnEngineFprintf)( FILE *pfile, const char *szFmt, ... ) PRINTF_CHECK( 2 );
 	void*	(*pfnPvAllocEntPrivateData)( edict_t *pEdict, int cb );
 	void*	(*pfnPvEntPrivateData)( edict_t *pEdict );
 	void	(*pfnFreeEntPrivateData)( edict_t *pEdict );

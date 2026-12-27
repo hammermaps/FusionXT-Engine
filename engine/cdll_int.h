@@ -28,6 +28,7 @@ extern "C" {
 #endif
 
 #include "const.h"
+#include "printf_check.h"
 #include <stdint.h>
 
 #define MAX_ALIAS_NAME	32
@@ -176,10 +177,10 @@ typedef struct cl_enginefuncs_s
 
 	int   (*Cmd_Argc)( void );
 	const char	*(*Cmd_Argv)( int arg );
-	void	(*Con_Printf)( const char *fmt, ... );
-	void	(*Con_DPrintf)( const char *fmt, ... );
-	void	(*Con_NPrintf)( int pos, const char *fmt, ... );
-	void	(*Con_NXPrintf)( struct con_nprint_s *info, const char *fmt, ... );
+	void	(*Con_Printf)( const char *fmt, ... ) PRINTF_CHECK( 1 );
+	void	(*Con_DPrintf)( const char *fmt, ... ) PRINTF_CHECK( 1 );
+	void	(*Con_NPrintf)( int pos, const char *fmt, ... ) PRINTF_CHECK( 2 );
+	void	(*Con_NXPrintf)( struct con_nprint_s *info, const char *fmt, ... ) PRINTF_CHECK( 2 );
 
 	const char* (*PhysInfo_ValueForKey)( const char *key );
 	const char* (*ServerInfo_ValueForKey)( const char *key );
@@ -347,6 +348,7 @@ extern "C" {
 #endif
 
 #include "const.h"
+#include "printf_check.h"
 #include "alert.h"
 
 #define MAX_ALIAS_NAME	32
@@ -496,10 +498,10 @@ typedef struct cl_enginefuncs_s
 
 	int       (*Cmd_Argc)( void );	
 	char	*(*Cmd_Argv)( int arg );
-	void	(*Con_Printf)( const char *fmt, ... );
-	void	(*Con_DPrintf)( const char *fmt, ... );
-	void	(*Con_NPrintf)( int pos, const char *fmt, ... );
-	void	(*Con_NXPrintf)( struct con_nprint_s *info, const char *fmt, ... );
+	void	(*Con_Printf)( const char *fmt, ... ) PRINTF_CHECK( 1 );
+	void	(*Con_DPrintf)( const char *fmt, ... ) PRINTF_CHECK( 1 );
+	void	(*Con_NPrintf)( int pos, const char *fmt, ... ) PRINTF_CHECK( 2 );
+	void	(*Con_NXPrintf)( struct con_nprint_s *info, const char *fmt, ... ) PRINTF_CHECK( 2 );
 
 	const char* (*PhysInfo_ValueForKey)( const char *key );
 	const char* (*ServerInfo_ValueForKey)( const char *key );
