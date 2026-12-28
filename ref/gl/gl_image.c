@@ -706,7 +706,9 @@ static void GL_BoxFilter3x3( byte *out, const byte *in, int w, int h, int x, int
 =================
 GL_ApplyFilter
 
-Apply box-filter to 1-bit alpha
+Apply box-filter to 1-bit alpha: transparent black texels get the color of their
+neighbors and stay transparent. Else filtering mixes black into the edges of masked
+textures, which shows as dark speckles on leaves and grates, more so with MSAA
 =================
 */
 static byte *GL_ApplyFilter( const byte *source, int width, int height )
@@ -714,7 +716,7 @@ static byte *GL_ApplyFilter( const byte *source, int width, int height )
 	byte *in = (byte *)source;
 	byte *out = (byte *)source;
 
-	if( FBitSet( gp_host->features, ENGINE_QUAKE_COMPATIBLE ) || glConfig.max_multisamples > 1 )
+	if( FBitSet( gp_host->features, ENGINE_QUAKE_COMPATIBLE ))
 		return in;
 
 	for( int i = 0; source && i < width * height; i++, in += 4 )
@@ -733,7 +735,7 @@ GL_BuildMipMap
 Operates in place, quartering the size of the texture
 =================
 */
-static void GL_BuildMipMap( byte *in, int srcWidth, int srcHeight, int srcDepth, int flags )
+static void GL_BuildMipMap( byte *in, int srcWidth, int srcHeight, int srcDepth, int flags, qboolean masked )
 {
 	if( !in ) return;
 
@@ -795,7 +797,23 @@ static void GL_BuildMipMap( byte *in, int srcWidth, int srcHeight, int srcDepth,
 				int row = 0;
 				for( int x = 0; x < mipWidth; x++, row += 8, out += 4 )
 				{
-					if((( x << 1 ) + 1 ) < srcWidth )
+					if( masked && (( x << 1 ) + 1 ) < srcWidth )
+					{
+						// transparent texels must not darken the covered ones
+						const byte *texel[4] = { in + row, in + row + 4, next + row, next + row + 4 };
+						int sum[3] = { 0 }, alpha = 0;
+
+						for( int i = 0; i < 4; i++ )
+						{
+							for( int c = 0; c < 3; c++ )
+								sum[c] += texel[i][c] * texel[i][3];
+							alpha += texel[i][3];
+						}
+						for( int c = 0; c < 3; c++ )
+							out[c] = alpha ? sum[c] / alpha : 0;
+						out[3] = alpha >> 2;
+					}
+					else if((( x << 1 ) + 1 ) < srcWidth )
 					{
 						out[0] = (in[row+0] + in[row+4] + next[row+0] + next[row+4]) >> 2;
 						out[1] = (in[row+1] + in[row+5] + next[row+1] + next[row+5]) >> 2;
@@ -1043,7 +1061,8 @@ static qboolean GL_UploadTexture( gl_texture_t *tex, rgbdata_t *pic )
 				data = GL_ResampleTexture( buf, pic->width, pic->height, tex->width, tex->height, normalMap );
 			else data = buf;
 
-			if( !ImageCompressed( pic->type ) && !FBitSet( tex->flags, TF_NOMIPMAP ) && FBitSet( pic->flags, IMAGE_ONEBIT_ALPHA ))
+			const qboolean masked = !ImageCompressed( pic->type ) && !FBitSet( tex->flags, TF_NOMIPMAP ) && FBitSet( pic->flags, IMAGE_ONEBIT_ALPHA );
+			if( masked )
 				data = GL_ApplyFilter( data, tex->width, tex->height );
 
 			// mips will be auto-generated if desired
@@ -1054,7 +1073,11 @@ static qboolean GL_UploadTexture( gl_texture_t *tex, rgbdata_t *pic )
 				texsize = GL_CalcTextureSize( tex->format, width, height, tex->depth );
 				GL_TextureImageRAW( tex, i, j, width, height, tex->depth, pic->type, data );
 				if( mipCount > 1 )
-					GL_BuildMipMap( data, width, height, tex->depth, tex->flags );
+				{
+					GL_BuildMipMap( data, width, height, tex->depth, tex->flags, masked );
+					if( masked && tex->depth == 1 )
+						GL_ApplyFilter( data, Q_max( 1, width >> 1 ), Q_max( 1, height >> 1 ));
+				}
 				tex->size += texsize;
 				tex->numMips++;
 
