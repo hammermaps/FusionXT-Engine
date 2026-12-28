@@ -1310,6 +1310,19 @@ static int GAME_EXPORT pfnPIC_Bind( HIMAGE hPic )
 	return 1;
 }
 
+static HIMAGE GAME_EXPORT pfnPIC_Create( const char *name, int width, int height )
+{
+	if( COM_StringEmptyOrNULL( name ) || width <= 0 || height <= 0 )
+		return 0;
+	return ref.dllFuncs.GL_CreateTexture( name, width, height, NULL, TF_IMAGE|TF_HAS_ALPHA );
+}
+
+static void GAME_EXPORT pfnPIC_Update( HIMAGE hPic, int width, int height, const byte *bgra )
+{
+	if( hPic > 0 && width > 0 && height > 0 && bgra )
+		ref.dllFuncs.GL_UpdateTexture( hPic, width, height, width, height, bgra, PF_BGRA_32 );
+}
+
 static ui_extendedfuncs_t gExtendedfuncs =
 {
 	pfnEnableTextInput,
@@ -1331,6 +1344,8 @@ static ui_extendedfuncs_t gExtendedfuncs =
 	pfnSetTextInputBuffer,
 	pfnPIC_Bind,
 	&gTriApi,
+	pfnPIC_Create,
+	pfnPIC_Update,
 };
 
 void UI_UnloadProgs( void )

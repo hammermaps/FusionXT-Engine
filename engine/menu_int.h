@@ -252,6 +252,11 @@ typedef struct ui_extendedfuncs_s {
 	// vertices are in screen pixels, not clipped by PIC_EnableScissor
 	// overrides the color set by PIC_Set
 	struct triangleapi_s *pTriAPI;
+
+	// a picture whose pixels the menu sets itself, for the HTML menu
+	// the handle is used like the one of PIC_Load, the size may change
+	HIMAGE (*pfnPIC_Create)( const char *name, int width, int height );
+	void (*pfnPIC_Update)( HIMAGE hPic, int width, int height, const byte *bgra );
 } ui_extendedfuncs_t;
 
 // deprecated export from old engine
