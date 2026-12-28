@@ -22,8 +22,13 @@ GNU General Public License for more details.
 
 int MouthCurve_Length( int samples, int rate );
 
-// samples are signed with 8 or 16 bit, work has MouthCurve_Length() * 2 floats,
-// curve gets MouthCurve_Length() values from 0 (closed) to 255 (open)
-void MouthCurve_Build( const void *data, int width, int channels, int rate, int samples, float *work, unsigned char *curve );
+#define MOUTH_CURVE_WORK	5	// floats of work per value
+
+// samples are signed with 8 or 16 bit, work has MouthCurve_Length() * MOUTH_CURVE_WORK floats,
+// curve gets MouthCurve_Length() values from 0 (closed) to 255 (open).
+// wide and round get the shape of the lips as many values (e and i are wide, o and u round), both may be NULL.
+// It is a guess from the frequency bands of the vowels, not the sounds which are spoken
+void MouthCurve_Build( const void *data, int width, int channels, int rate, int samples, float *work, unsigned char *curve,
+	unsigned char *wide, unsigned char *round_ );
 
 #endif // MOUTH_CURVE_H

@@ -35,6 +35,8 @@ typedef struct mouth_speaker_s
 	int	last;	// newest slot
 	int	slots[MOUTH_QUEUE];
 	byte	values[MOUTH_QUEUE];
+	byte	wide[MOUTH_QUEUE];
+	byte	round[MOUTH_QUEUE];
 
 	// live speech has no curve
 	int	raw_slot;
@@ -87,13 +89,17 @@ static mouth_speaker_t *SND_FindSpeaker( int entnum )
 	return free;
 }
 
-static void SND_QueueMouthValue( mouth_speaker_t *speaker, int slot, byte value )
+static void SND_QueueMouthValue( mouth_speaker_t *speaker, int slot, byte value, byte wide, byte round_ )
 {
 	const int index = slot & ( MOUTH_QUEUE - 1 );
 
 	// an entity can have more than one sound at the same time
 	if( speaker->slots[index] != slot || speaker->values[index] < value )
+	{
 		speaker->values[index] = value;
+		speaker->wide[index] = wide;
+		speaker->round[index] = round_;
+	}
 	speaker->slots[index] = slot;
 	speaker->last = Q_max( speaker->last, slot );
 }
@@ -116,10 +122,11 @@ void SND_QueueMouth( int entnum, wavdata_t *sc, uint start, int count, double fi
 
 	if( !sc->mouth )
 	{
-		float *work = Mem_Malloc( host.soundpool, sizeof( *work ) * length * 2 );
+		float *work = Mem_Malloc( host.soundpool, sizeof( *work ) * length * MOUTH_CURVE_WORK );
 
-		sc->mouth = Mem_Malloc( host.soundpool, length );
-		MouthCurve_Build( sc->buffer, sc->width, sc->channels, sc->rate, sc->samples, work, sc->mouth );
+		sc->mouth = Mem_Malloc( host.soundpool, length * 3 );	// open, wide, round
+		MouthCurve_Build( sc->buffer, sc->width, sc->channels, sc->rate, sc->samples, work, sc->mouth,
+			sc->mouth + length, sc->mouth + length * 2 );
 		Mem_Free( work );
 	}
 
@@ -143,7 +150,8 @@ void SND_QueueMouth( int entnum, wavdata_t *sc, uint start, int count, double fi
 		}
 
 		const int index = (int)( pos * MOUTH_CURVE_RATE / sc->rate );
-		SND_QueueMouthValue( speaker, slot, sc->mouth[bound( 0, index, length - 1 )] );
+		const int at = bound( 0, index, length - 1 );
+		SND_QueueMouthValue( speaker, slot, sc->mouth[at], sc->mouth[length + at], sc->mouth[length * 2 + at] );
 	}
 }
 
@@ -174,7 +182,7 @@ void SND_QueueMouthRaw( int entnum, const portable_samplepair_t *buf, uint mask,
 				const float target = bound( 0.0f, loudness / speaker->raw_loud * 1.15f - 0.15f, 1.0f );
 
 				speaker->raw_value += ( target - speaker->raw_value ) * ( target > speaker->raw_value ? 0.33f : 0.15f );
-				SND_QueueMouthValue( speaker, speaker->raw_slot, speaker->raw_value * 255 );
+				SND_QueueMouthValue( speaker, speaker->raw_slot, speaker->raw_value * 255, 0, 0 );
 			}
 
 			speaker->raw_slot = slot;
@@ -227,7 +235,14 @@ void SND_UpdateMouths( void )
 		const float value = SND_GetMouthValue( speaker, slot ) * ( 1.0f - frac ) + SND_GetMouthValue( speaker, slot + 1 ) * frac;
 
 		if(( ent = CL_GetEntityByIndex( speaker->entnum )) != NULL )
+		{
+			const int index = slot & ( MOUTH_QUEUE - 1 );
+			const qboolean heard = speaker->slots[index] == slot;
+
 			ent->mouth.mouthopen = value * bound( 0.0f, s_mouth_open.value, 1.0f ) * MOUTH_FULLY_OPEN + 0.5f;
+			ent->mouth.mouthwide = heard ? speaker->wide[index] : 0;
+			ent->mouth.mouthround = heard ? speaker->round[index] : 0;
+		}
 
 		if( speaker->last < slot )
 		{
@@ -244,6 +259,7 @@ void SND_ForceInitMouth( int entnum )
 	if( clientEntity )
 	{
 		clientEntity->mouth.mouthopen = 0;
+		clientEntity->mouth.mouthwide = clientEntity->mouth.mouthround = 0;
 		clientEntity->mouth.sndavg = 0;
 		clientEntity->mouth.sndcount = 0;
 	}
@@ -254,5 +270,5 @@ void SND_ForceCloseMouth( int entnum )
 	cl_entity_t *clientEntity = CL_GetEntityByIndex( entnum );
 
 	if( clientEntity )
-		clientEntity->mouth.mouthopen = 0;
+		clientEntity->mouth.mouthopen = clientEntity->mouth.mouthwide = clientEntity->mouth.mouthround = 0;
 }

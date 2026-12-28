@@ -31,6 +31,8 @@ typedef struct
 {
 	byte		mouthopen;	// 0 = mouth closed, 255 = mouth agape
 	byte		sndcount;		// counter for running average
+	byte		mouthwide;	// shape of the lips, 0 - 255, see s_mouth.c
+	byte		mouthround;
 	int		sndavg;		// running average
 } mouth_t;
 
@@ -140,6 +142,8 @@ typedef struct
 {
 	byte		mouthopen;	// 0 = mouth closed, 255 = mouth agape
 	byte		sndcount;		// counter for running average
+	byte		mouthwide;	// shape of the lips, 0 - 255, see s_mouth.c
+	byte		mouthround;
 	int		sndavg;		// running average
 } mouth_t;
 
