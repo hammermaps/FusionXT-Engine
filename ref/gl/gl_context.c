@@ -48,6 +48,10 @@ CL_FillRGBA
 */
 static void CL_FillRGBA( int rendermode, float _x, float _y, float _w, float _h, byte r, byte g, byte b, byte a )
 {
+	// a fill with little alpha is still wanted, the alpha test would drop it
+	const GLboolean alphaTest = pglIsEnabled( GL_ALPHA_TEST );
+
+	pglDisable( GL_ALPHA_TEST );
 	pglDisable( GL_TEXTURE_2D );
 	pglEnable( GL_BLEND );
 	pglTexEnvi( GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE );
@@ -66,6 +70,8 @@ static void CL_FillRGBA( int rendermode, float _x, float _y, float _w, float _h,
 
 	pglEnable( GL_TEXTURE_2D );
 	pglDisable( GL_BLEND );
+	if( alphaTest )
+		pglEnable( GL_ALPHA_TEST );
 }
 
 static qboolean Mod_LooksLikeWaterTexture( const char *name )
