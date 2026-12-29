@@ -21,6 +21,7 @@ GNU General Public License for more details.
 #include "pm_defs.h"
 #include "studio.h"
 #include "const.h"
+#include "customentity.h"	// BEAMENT_INDEX
 #include "render_api.h"	// modelstate_t
 #include "ref_common.h" // decals
 
@@ -2538,6 +2539,101 @@ static qboolean SV_RewriteMessage( void )
 
 /*
 =============
+SV_WidenMessageField
+
+make a field of the message being written longer, the new bytes follow it
+=============
+*/
+static qboolean SV_WidenMessageField( int offset, int oldsize, int newsize )
+{
+	const int	written = MSG_GetNumBytesWritten( &sv.multicast );
+	const int	start = written - svgame.msg_realsize;
+	const int	add = newsize - oldsize;
+	byte		*field = sv.multicast.pData + start + offset;
+
+	if( MSG_GetNumBytesLeft( &sv.multicast ) < add )
+		return false;
+
+	memmove( field + newsize, field + oldsize, written - ( start + offset + oldsize ));
+	memset( field + oldsize, 0, add );
+	MSG_SeekToBit( &sv.multicast, ( written + add ) << 3, SEEK_SET );
+	svgame.msg_realsize += add;
+
+	return true;
+}
+
+/*
+=============
+SV_WidenGameLibraryMessage
+
+Game libraries made for the Half-Life SDK write weapon animations with 8 bits
+and the entities of beams and entity lights with 12:4 bits. Our protocol has
+16 and 32 bits there, so these messages are converted by their length.
+=============
+*/
+static void SV_WidenGameLibraryMessage( void )
+{
+	int	fields[2] = { 1, 0 };
+	int	numfields = 1, shortsize, i;
+	byte	*payload;
+
+	if( svgame.msg_index == -svc_weaponanim )
+	{
+		if( svgame.msg_realsize == 2 ) // [byte]iAnim [byte]body
+			SV_WidenMessageField( 0, 1, 2 );
+		return;
+	}
+
+	if( svgame.msg_index != -svc_temp_entity || svgame.msg_realsize < 1 )
+		return;
+
+	payload = sv.multicast.pData + MSG_GetNumBytesWritten( &sv.multicast ) - svgame.msg_realsize;
+
+	switch( payload[0] )
+	{
+	case TE_BEAMENTPOINT:
+		shortsize = 21;
+		break;
+	case TE_BEAMENTS:
+	case TE_BEAMRING:
+		shortsize = 17;
+		fields[1] = 3;
+		numfields = 2;
+		break;
+	case TE_BEAMFOLLOW:
+		shortsize = 11;
+		break;
+	case TE_ELIGHT:
+		shortsize = 17;
+		break;
+	default:
+		return;
+	}
+
+	if( svgame.msg_realsize != shortsize )
+		return;
+
+	// last field first, so the offsets before it stay valid
+	for( i = numfields - 1; i >= 0; i-- )
+	{
+		const byte	*field = sv.multicast.pData + MSG_GetNumBytesWritten( &sv.multicast ) - svgame.msg_realsize + fields[i];
+		const int		value = field[0] | ( field[1] << 8 );
+		const int		index = BEAMENT_INDEX( value & 0xFFF, value >> 12 );
+		byte		*out;
+
+		if( !SV_WidenMessageField( fields[i], 2, 4 ))
+			return;
+
+		out = sv.multicast.pData + MSG_GetNumBytesWritten( &sv.multicast ) - svgame.msg_realsize + fields[i];
+		out[0] = index & 0xFF;
+		out[1] = ( index >> 8 ) & 0xFF;
+		out[2] = ( index >> 16 ) & 0xFF;
+		out[3] = ( index >> 24 ) & 0xFF;
+	}
+}
+
+/*
+=============
 pfnMessageBegin
 
 =============
@@ -2646,6 +2742,8 @@ static void GAME_EXPORT pfnMessageEnd( void )
 		MSG_Clear( &sv.multicast );
 		return;
 	}
+
+	SV_WidenGameLibraryMessage();
 
 	if( svgame.msg_rewrite_index != 0 )
 	{
