@@ -817,7 +817,9 @@ static void CL_CreateCmd( void )
 	if( !cls.demoplayback )
 	{
 		CL_ComputeClientInterpolationAmount( &pcmd->cmd );
-		pcmd->cmd.lightlevel = cl.local.light_level;
+		// the game may know better how bright its player stands
+		if( !pcmd->cmd.lightlevel )
+			pcmd->cmd.lightlevel = cl.local.light_level;
 		pcmd->cmd.msec = ms;
 	}
 
