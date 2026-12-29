@@ -428,7 +428,11 @@ static void UI_GetModsInfo( void )
 {
 	gameui.modsInfo = Mem_Calloc( gameui.mempool, sizeof( *gameui.modsInfo ) * FI->numgames );
 	for( int i = 0; i < FI->numgames; i++ )
+	{
 		UI_ConvertGameInfo( &gameui.modsInfo[i], FI->games[i] );
+		if( !Host_GameHasLibraries( FI->games[i] ))
+			SetBits( gameui.modsInfo[i].flags, GFL_NO_LIBRARIES );
+	}
 }
 
 /*

@@ -34,6 +34,7 @@ GNU General Public License for more details.
 #include "render_api.h"	// decallist_t
 #include "tests.h"
 #include "library.h"
+#include "library_suffix.h"
 #include "platform/platform.h"
 
 host_parm_t host;	// host parms
@@ -372,6 +373,44 @@ static void Host_NewInstance( const char *name, const char *finalmsg )
 
 /*
 =================
+Host_GameHasLibraries
+
+false if there is no client library for this engine: switching to such a game would end the engine
+=================
+*/
+qboolean Host_GameHasLibraries( const gameinfo_t *game )
+{
+#ifdef XASH_INTERNAL_GAMELIBS
+	return true;
+#else
+	const char *dirs[3] = { game->gamefolder, game->basedir, game->falldir };
+	string libname;
+
+	// a library given on the command line, or files elsewhere: nothing to judge
+	if( !COM_StringEmpty( host.clientlib ) || Sys_CheckParm( "-rodir" ) || getenv( "XASH3D_RODIR" ))
+		return true;
+
+	COM_GenerateCommonLibraryName( "client", libname, sizeof( libname ));
+
+	for( int i = 0; i < 3; i++ )
+	{
+		char path[MAX_SYSPATH];
+		struct stat st;
+
+		if( COM_StringEmpty( dirs[i] ))
+			continue;
+
+		// the engine runs in its root directory
+		Q_snprintf( path, sizeof( path ), "%s/%s/%s", dirs[i], game->dll_path, libname );
+		if( stat( path, &st ) == 0 )
+			return true;
+	}
+	return false;
+#endif
+}
+
+/*
+=================
 Host_ChangeGame_f
 
 Change game modification
@@ -401,6 +440,10 @@ static void Host_ChangeGame_f( void )
 	else if( !Q_stricmp( GI->gamefolder, Cmd_Argv( 1 )))
 	{
 		Con_Printf( "%s already active\n", Cmd_Argv( 1 ));
+	}
+	else if( !Host_GameHasLibraries( FI->games[i] ))
+	{
+		Con_Printf( S_ERROR "%s has no game libraries for this engine\n", Cmd_Argv( 1 ));
 	}
 	else
 	{
