@@ -327,7 +327,10 @@ static void SDLash_EventHandler( const SDL_Event *ev )
 		SDLash_MouseEvent( &ev->button );
 		break;
 	case SDL_EVENT_MOUSE_WHEEL:
-		IN_MWheelEvent( ev->wheel.integer_y );
+		// 0 for sideways scrolling and for the small steps of a touchpad which do not
+		// add up to a whole one yet: without a check these count as wheel down
+		if( ev->wheel.integer_y != 0 )
+			IN_MWheelEvent( ev->wheel.integer_y );
 		break;
 	case SDL_EVENT_GAMEPAD_AXIS_MOTION:
 	case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
