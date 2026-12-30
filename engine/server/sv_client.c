@@ -513,7 +513,9 @@ static void SV_ConnectClient( netadr_t from )
 	newcl->listeners = -1;
 
 	// initailize netchan
-	if( !Host_IsLocalClient( ))
+	// by the address, not by what this process runs: both ends must decide alike, and a
+	// listen server has to unpack what its remote players send
+	if( !NET_IsLocalAddress( from ))
 		SetBits( netchan_flags, NETCHAN_USE_LZSS );
 	if( FBitSet( newcl->extensions, NET_EXT_NETCHAN_COOKIE ))
 		SetBits( netchan_flags, NETCHAN_USE_COOKIE );

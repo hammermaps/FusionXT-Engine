@@ -1754,7 +1754,7 @@ void CL_SetupNetchanForProtocol( connprotocol_t proto )
 		pfnBlockSize = CL_GetGoldSrcFragmentSize;
 		break;
 	default:
-		if( !Host_IsLocalClient( ))
+		if( !NET_IsLocalAddress( net_from ))	// as the server decides
 			SetBits( flags, NETCHAN_USE_LZSS );
 
 		cls.extensions = Q_atoi( Info_ValueForKey( Cmd_Argv( 1 ), "ext" ));
