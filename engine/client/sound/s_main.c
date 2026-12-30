@@ -416,6 +416,40 @@ channel_t *SND_PickDynamicChannel( int entnum, int channel, sfx_t *sfx, qboolean
 }
 
 /*
+=================
+S_ReportFullChannels
+
+says once in a while which sound holds most of the static channels
+=================
+*/
+static void S_ReportFullChannels( void )
+{
+	static double next_report;
+
+	if( host.realtime < next_report )
+		return;
+	next_report = host.realtime + 5.0;
+
+	int best = 0, best_count = 0, looped = 0;
+	for( int i = MAX_DYNAMIC_CHANNELS; i < snd.total_channels; i++ )
+	{
+		const channel_t *ch = &snd.channels[i];
+		int count = 0;
+
+		if( ch->sfx && ch->sfx->cache && FBitSet( ch->sfx->cache->flags, SOUND_LOOPED ))
+			looped++;
+		for( int j = MAX_DYNAMIC_CHANNELS; j < snd.total_channels; j++ )
+			count += snd.channels[j].sfx == ch->sfx;
+		if( ch->sfx && count > best_count )
+			best = i, best_count = count;
+	}
+
+	if( best_count )
+		Con_Printf( S_WARN "no free static sound channels: %i of %s, %i looping sounds\n",
+			best_count, snd.channels[best].sfx->name, looped );
+}
+
+/*
 =====================
 SND_PickStaticChannel
 
@@ -450,8 +484,24 @@ channel_t *SND_PickStaticChannel( const vec3_t pos, sfx_t *sfx )
 		// no empty slots, alloc a new static sound channel
 		if( snd.total_channels == snd.max_channels )
 		{
-			Con_DPrintf( S_ERROR "%s: no free channels\n", __func__ );
-			return NULL;
+			S_ReportFullChannels();
+
+			// Sounds end by themselves, so something holds them back, a stalled output device
+			// for example. Take the next one which doesn't loop, all of them in turn.
+			static int victim;
+			for( int n = MAX_DYNAMIC_CHANNELS; n < snd.total_channels; n++ )
+			{
+				if( ++victim < MAX_DYNAMIC_CHANNELS || victim >= snd.total_channels )
+					victim = MAX_DYNAMIC_CHANNELS;
+
+				channel_t *old = &snd.channels[victim];
+				if( !old->sfx->cache || !FBitSet( old->sfx->cache->flags, SOUND_LOOPED ))
+				{
+					S_FreeChannel( old );
+					return old;
+				}
+			}
+			return NULL; // only looping sounds
 		}
 
 		// get a channel for the static sound
