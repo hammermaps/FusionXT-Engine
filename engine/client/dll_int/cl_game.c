@@ -2272,6 +2272,18 @@ static void GAME_EXPORT pfnPlaySoundByNameAtLocation( char *szSound, float volum
 
 /*
 =============
+pfnWeaponAnim
+
+=============
+*/
+static void GAME_EXPORT pfnWeaponAnim( int iAnim, int body )
+{
+	CL_WeaponAnim( iAnim, body );
+	CL_WriteDemoAnim( iAnim, body );
+}
+
+/*
+=============
 pfnPrecacheEvent
 
 =============
@@ -3696,7 +3708,7 @@ static event_api_t gEventApi =
 	CL_SetSolidPlayers,
 	CL_SetTraceHull,
 	CL_PlayerTrace,
-	CL_WeaponAnim,
+	pfnWeaponAnim,
 	pfnPrecacheEvent,
 	CL_PlaybackEvent,
 	PM_CL_TraceTexture,
@@ -3813,7 +3825,7 @@ static cl_enginefunc_t gEngfuncs =
 	pfnPlaySoundByNameAtLocation,
 	pfnPrecacheEvent,
 	CL_PlaybackEvent,
-	CL_WeaponAnim,
+	pfnWeaponAnim,
 	COM_RandomFloat,
 	COM_RandomLong,
 	pfnHookEvent,

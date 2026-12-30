@@ -798,6 +798,25 @@ static void CL_ParseFileTransferFailed( sizebuf_t *msg )
 */
 /*
 ==================
+CL_BeginChangeLevel
+==================
+*/
+static void CL_BeginChangeLevel( void )
+{
+	cls.changelevel = true;
+	S_StopAllSounds( true );
+
+	if( cls.demoplayback )
+	{
+		SCR_BeginLoadingPlaque( cl.background );
+		cls.changedemo = true;
+	}
+
+	CL_ClearState();
+}
+
+/*
+==================
 CL_ParseServerData
 ==================
 */
@@ -826,6 +845,10 @@ static void CL_ParseServerData( sizebuf_t *msg, connprotocol_t proto )
 
 	cls.timestart = Platform_DoubleTime();
 	cls.demowaiting = false;	// server is changed
+
+	// GoldSrc has no message for it, but a demo can't go to another server
+	if( cls.demoplayback && cls.state == ca_active && COM_IsGoldSrcProtocol( proto ))
+		CL_BeginChangeLevel();
 
 	// wipe the client_t struct
 	if( !cls.changelevel && !cls.changedemo )
@@ -917,7 +940,7 @@ static void CL_ParseServerData( sizebuf_t *msg, connprotocol_t proto )
 	if( CRC32_MapFile( &cl.worldmapCRC, mapfile, cl.maxclients > 1 ))
 	{
 		// validate map checksum
-		if( cl.worldmapCRC != cl.checksum )
+		if( cl.worldmapCRC != cl.checksum && ( !COM_IsGoldSrcProtocol( proto ) || cl.maxclients > 1 ))
 		{
 			Con_Printf( S_ERROR "Your map [%s] differs from the server's.\n", clgame.mapname );
 			CL_Disconnect_f(); // for local game, call EndGame
@@ -981,7 +1004,7 @@ static void CL_ParseServerData( sizebuf_t *msg, connprotocol_t proto )
 	gameui.globals->maxClients = cl.maxclients;
 	Q_strncpy( gameui.globals->maptitle, clgame.maptitle, sizeof( gameui.globals->maptitle ));
 
-	if( !cls.changelevel && !cls.changedemo )
+	if( !clgame.entities )
 		CL_InitEdicts( cl.maxclients ); // re-arrange edicts
 
 	// get splash name
@@ -1238,6 +1261,7 @@ void CL_ParseBaseline( sizebuf_t *msg, connprotocol_t proto )
 			else if( player ) delta_type = DT_ENTITY_STATE_PLAYER_T;
 			else delta_type = DT_ENTITY_STATE_T;
 
+			ent->baseline = nullstate;
 			Delta_ReadGSFields( msg, delta_type, &ent->prevstate, &ent->baseline, 1.0f );
 			ent->baseline.entityType = type;
 		}
@@ -1254,7 +1278,10 @@ void CL_ParseBaseline( sizebuf_t *msg, connprotocol_t proto )
 	for( int i = 0; i < cl.instanced_baseline_count; i++ )
 	{
 		if( COM_IsGoldSrcProtocol( proto ))
+		{
+			cl.instanced_baseline[i] = nullstate;
 			Delta_ReadGSFields( msg, DT_ENTITY_STATE_T, &nullstate, &cl.instanced_baseline[i], 1.0f );
+		}
 		else
 		{
 			int newnum = MSG_ReadUBitLong( msg, MAX_ENTITY_BITS );
@@ -2657,18 +2684,8 @@ void CL_ParseServerMessage( sizebuf_t *msg )
 			{
 				int maxclients = cl.maxclients;
 
-				cls.changelevel = true;
-				S_StopAllSounds( true );
-
 				Con_Printf( "Server changing, reconnecting\n" );
-
-				if( cls.demoplayback )
-				{
-					SCR_BeginLoadingPlaque( cl.background );
-					cls.changedemo = true;
-				}
-
-				CL_ClearState();
+				CL_BeginChangeLevel();
 				CL_InitEdicts( maxclients ); // re-arrange edicts
 			}
 			else Con_Printf( "Server disconnected, reconnecting\n" );
