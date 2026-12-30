@@ -719,8 +719,9 @@ void SCR_LoadCreditsFont( void )
 	float scale = hud_fontscale.value;
 	dword crc = 0;
 
-	// replace default gfx.wad textures by current charset's font
-	if( !CRC32_File( &crc, "gfx.wad" ) || crc == 0x49eb9f16 )
+	// replace default gfx.wad textures by current charset's font; a font for cp1252 also
+	// replaces the one of a game's own gfx.wad, which may have the letters of another charset
+	if( !Q_stricmp( Cvar_VariableString( "con_charset" ), "cp1252" ) || !CRC32_File( &crc, "gfx.wad" ) || crc == 0x49eb9f16 )
 	{
 		string charsetFnt;
 

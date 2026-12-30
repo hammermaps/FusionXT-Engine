@@ -2715,6 +2715,12 @@ void Con_RunConsole( void )
 		cls.accept_utf8 = !Q_stricmp( cl_charset.string, "utf-8" );
 		Con_InvalidateFonts();
 		Con_LoadConchars();
+		// the font of the HUD messages is of a charset, too
+		if( FBitSet( con_charset.flags, FCVAR_CHANGED ) && cls.creditsFont.valid )
+		{
+			CL_FreeFont( &cls.creditsFont );
+			SCR_LoadCreditsFont();
+		}
 		ClearBits( con_charset.flags,   FCVAR_CHANGED );
 		ClearBits( con_fontnum.flags,   FCVAR_CHANGED );
 		ClearBits( con_fontscale.flags, FCVAR_CHANGED );
