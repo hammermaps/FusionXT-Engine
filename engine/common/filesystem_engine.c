@@ -36,6 +36,7 @@ static CVAR_DEFINE_AUTO( fs_mount_lv, "0", FCVAR_PRIVILEGED, "mount low violence
 static CVAR_DEFINE_AUTO( fs_mount_addon, "0", FCVAR_PRIVILEGED, "mount addon content folder" );
 static CVAR_DEFINE_AUTO( fs_mount_l10n, "0", FCVAR_PRIVILEGED, "mount localization content folder" );
 static CVAR_DEFINE_AUTO( ui_language, "english", FCVAR_PRIVILEGED, "selected game language" );
+static CVAR_DEFINE_AUTO( ui_voice_language, "", FCVAR_PRIVILEGED, "language of the speech, empty: like ui_language" );
 
 fs_api_t g_fsapi;
 fs_globals_t *FI;
@@ -91,7 +92,7 @@ static uint32_t FS_MountFlags( void )
 	if( fs_mount_lv.value ) SetBits( flags, FS_MOUNT_LV );
 	if( fs_mount_hd.value ) SetBits( flags, FS_MOUNT_HD );
 	if( fs_mount_addon.value ) SetBits( flags, FS_MOUNT_ADDON );
-	if( fs_mount_l10n.value ) SetBits( flags, FS_MOUNT_L10N );
+	if( fs_mount_l10n.value || !COM_StringEmpty( ui_voice_language.string )) SetBits( flags, FS_MOUNT_L10N );
 
 	if( !Host_IsDedicated( ))
 		SetBits( flags, FS_MOUNT_DOWNLOADS );
@@ -99,9 +100,15 @@ static uint32_t FS_MountFlags( void )
 	return flags;
 }
 
+// the localization folder has the speech, the texts are picked by their file names
+static const char *FS_ContentLanguage( void )
+{
+	return COM_StringEmpty( ui_voice_language.string ) ? ui_language.string : ui_voice_language.string;
+}
+
 void FS_Rescan_f( void )
 {
-	g_fsapi.Rescan( FS_MountFlags(), ui_language.string );
+	g_fsapi.Rescan( FS_MountFlags(), FS_ContentLanguage( ));
 }
 
 static void FS_LoadVFSConfig( const char *gamedir )
@@ -125,13 +132,14 @@ static void FS_LoadVFSConfig( const char *gamedir )
 	ClearBits( fs_mount_l10n.flags, FCVAR_CHANGED );
 	ClearBits( fs_mount_addon.flags, FCVAR_CHANGED );
 	ClearBits( ui_language.flags, FCVAR_CHANGED );
+	ClearBits( ui_voice_language.flags, FCVAR_CHANGED );
 }
 
 void FS_SaveVFSConfig( void )
 {
 	const qboolean force_save = !FS_FileExists( "vfs.cfg", true );
 
-	if( !force_save && !FBitSet( fs_mount_hd.flags|fs_mount_lv.flags|fs_mount_l10n.flags|fs_mount_addon.flags|ui_language.flags, FCVAR_CHANGED ))
+	if( !force_save && !FBitSet( fs_mount_hd.flags|fs_mount_lv.flags|fs_mount_l10n.flags|fs_mount_addon.flags|ui_language.flags|ui_voice_language.flags, FCVAR_CHANGED ))
 	{
 		Con_Reportf( "%s: no need to save vfs.cfg\n", __func__ );
 		return;
@@ -151,6 +159,7 @@ void FS_SaveVFSConfig( void )
 	FS_Printf( f, "%s \"%d\"\n", fs_mount_l10n.name, (int)fs_mount_l10n.value );
 	FS_Printf( f, "%s \"%d\"\n", fs_mount_addon.name, (int)fs_mount_addon.value );
 	FS_Printf( f, "%s \"%s\"\n", ui_language.name, ui_language.string );
+	FS_Printf( f, "%s \"%s\"\n", ui_voice_language.name, ui_voice_language.string );
 
 	Host_FinalizeConfig( f, "vfs.cfg" );
 
@@ -159,13 +168,14 @@ void FS_SaveVFSConfig( void )
 	ClearBits( fs_mount_l10n.flags, FCVAR_CHANGED );
 	ClearBits( fs_mount_addon.flags, FCVAR_CHANGED );
 	ClearBits( ui_language.flags, FCVAR_CHANGED );
+	ClearBits( ui_voice_language.flags, FCVAR_CHANGED );
 }
 
 void FS_LoadGameInfo( void )
 {
 	FS_LoadVFSConfig( g_fsapi.Gamedir( ));
 
-	g_fsapi.LoadGameInfo( FS_MountFlags(), ui_language.string );
+	g_fsapi.LoadGameInfo( FS_MountFlags(), FS_ContentLanguage( ));
 }
 
 static void FS_ClearPaths_f( void )
@@ -380,6 +390,7 @@ void FS_Init( void )
 	Cvar_RegisterVariable( &fs_mount_addon );
 	Cvar_RegisterVariable( &fs_mount_l10n );
 	Cvar_RegisterVariable( &ui_language );
+	Cvar_RegisterVariable( &ui_voice_language );
 
 	if( !Sys_GetParmFromCmdLine( "-dll", host.gamedll ))
 		host.gamedll[0] = 0;
