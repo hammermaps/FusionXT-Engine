@@ -4,8 +4,9 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 #include "pxwm_meta.h"
-#include "../lz4_container.h"
-#include "../pxwm_probe.h"
+// found through the include path: MSVC does not follow "../" through the link "common" of PrimeXT
+#include "lz4_container.h"
+#include "pxwm_probe.h"
 
 #include <math.h>
 #include <stdio.h>
