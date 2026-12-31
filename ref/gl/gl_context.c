@@ -577,5 +577,11 @@ const ref_interface_t gReffuncs =
 	R_FillTriAPI,
 
 	VGUI_SetupDrawing,
+
+	NULL, // pfnGetVulkanRenderDevice
+
+	GL_MapPictureBuffer,
+	GL_UploadPictureBuffer,
+	GL_FreePictureBuffer,
 };
 

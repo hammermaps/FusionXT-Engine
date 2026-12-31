@@ -120,6 +120,79 @@ void GL_UpdateTexture( int texnum, int cols, int rows, int width, int height, co
 }
 
 /*
+=============
+GL_MapPictureBuffer
+
+a pixel unpack buffer, mapped until GL_UploadPictureBuffer
+=============
+*/
+byte *GL_MapPictureBuffer( unsigned int *buffer, size_t size )
+{
+#if !XASH_GLES
+	byte *mapped;
+
+	if( !GL_Support( GL_ARB_VERTEX_BUFFER_OBJECT_EXT ) || !GL_Support( GL_ARB_TEXTURE_NPOT_EXT ))
+		return NULL;
+
+	if( !*buffer )
+		pglGenBuffersARB( 1, buffer );
+
+	pglBindBufferARB( GL_PIXEL_UNPACK_BUFFER_ARB, *buffer );
+	// new storage: the card may still read the old one
+	pglBufferDataARB( GL_PIXEL_UNPACK_BUFFER_ARB, size, NULL, GL_STREAM_DRAW_ARB );
+	mapped = pglMapBufferARB( GL_PIXEL_UNPACK_BUFFER_ARB, GL_WRITE_ONLY_ARB );
+	pglBindBufferARB( GL_PIXEL_UNPACK_BUFFER_ARB, 0 );
+
+	return mapped;
+#else
+	return NULL;
+#endif
+}
+
+qboolean GL_UploadPictureBuffer( unsigned int buffer, int texnum, int width, int height )
+{
+#if !XASH_GLES
+	gl_texture_t *tex = R_GetTexture( texnum );
+	qboolean ok;
+
+	pglBindBufferARB( GL_PIXEL_UNPACK_BUFFER_ARB, buffer );
+	ok = pglUnmapBufferARB( GL_PIXEL_UNPACK_BUFFER_ARB ); // false if the memory was lost
+
+	if( ok )
+	{
+		GL_Bind( GL_KEEP_UNIT, texnum );
+
+		if( width == tex->width && height == tex->height )
+			pglTexSubImage2D( GL_TEXTURE_2D, 0, 0, 0, width, height, GL_BGRA, GL_UNSIGNED_BYTE, NULL );
+		else
+		{
+			tex->width = width;
+			tex->height = height;
+			pglTexImage2D( GL_TEXTURE_2D, 0, tex->format, width, height, 0, GL_BGRA, GL_UNSIGNED_BYTE, NULL );
+		}
+	}
+
+	pglBindBufferARB( GL_PIXEL_UNPACK_BUFFER_ARB, 0 );
+
+	if( ok )
+		GL_ApplyTextureParams( tex );
+
+	return ok;
+#else
+	return false;
+#endif
+}
+
+void GL_FreePictureBuffer( unsigned int *buffer )
+{
+#if !XASH_GLES
+	if( *buffer )
+		pglDeleteBuffersARB( 1, buffer ); // also ends a mapping
+#endif
+	*buffer = 0;
+}
+
+/*
 ===============
 R_Set2DMode
 ===============

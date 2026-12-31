@@ -369,6 +369,9 @@ static inline void GL_GetSceneTargetSize( int *width, int *height )
 void R_Set2DMode( qboolean enable );
 void R_Set2DOffset( float x, float y );
 void GL_UpdateTexture( int texnum, int cols, int rows, int width, int height, const byte *buffer, pixformat_t fmt );
+byte *GL_MapPictureBuffer( unsigned int *buffer, size_t size );
+qboolean GL_UploadPictureBuffer( unsigned int buffer, int texnum, int width, int height );
+void GL_FreePictureBuffer( unsigned int *buffer );
 
 //
 // gl_image.c

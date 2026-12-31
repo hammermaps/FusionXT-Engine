@@ -37,7 +37,7 @@ typedef void *HMODULE;
 #include <windows.h>
 #endif
 
-STATIC_ASSERT( REF_API_VERSION == 20, "ref_interface_t changed, review this test" );
+STATIC_ASSERT( REF_API_VERSION == 21, "ref_interface_t changed, review this test" );
 
 typedef void (*pfn_t)( void );
 

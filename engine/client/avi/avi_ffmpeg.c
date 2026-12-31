@@ -57,6 +57,8 @@ typedef struct
 	avi_cond_t *changed;
 	AVFrame *job;
 	byte *back;
+	byte *target;           // where the thread writes: back or the mapped buffer
+	unsigned int buffer;    // of the graphics card
 	avi_convert_t state;
 	qboolean quit;
 } avi_converter_t;
@@ -417,7 +419,7 @@ static int SDLCALL AVI_ConvertThread( void *data )
 		}
 
 		SDL_UnlockMutex( c->lock );
-		AVI_Convert( Avi, c->job, c->back );
+		AVI_Convert( Avi, c->job, c->target );
 		SDL_LockMutex( c->lock );
 
 		c->state = CONVERT_DONE;
@@ -447,6 +449,8 @@ static void AVI_StopConverter( movie_state_t *Avi )
 		SDL_DestroyMutex( c->lock );
 	pav_frame_free( &c->job );
 	pav_free( c->back );
+	if( c->buffer && ref.initialized && ref.dllFuncs.GL_FreePictureBuffer )
+		ref.dllFuncs.GL_FreePictureBuffer( &c->buffer );
 	memset( c, 0, sizeof( *c ));
 }
 
@@ -480,15 +484,50 @@ static qboolean AVI_StartConverter( movie_state_t *Avi )
 }
 #endif // AVI_THREADS
 
+#if AVI_THREADS
+// where the thread shall write the next picture
+static byte *AVI_PictureTarget( movie_state_t *Avi, int texnum )
+{
+	avi_converter_t *c = &Avi->convert;
+
+	// only if the texture takes the picture as it is
+	const qboolean direct = texnum > 0 && ref.dllFuncs.GL_MapPictureBuffer && ref.dllFuncs.GL_UploadPictureBuffer
+		&& ( Avi->texture == 0 || ( Avi->w == Avi->xres && Avi->h == Avi->yres ));
+
+	if( direct )
+	{
+		// scalers may write a little beyond the end of the last line
+		byte *mapped = ref.dllFuncs.GL_MapPictureBuffer( &c->buffer, (size_t)Avi->dst_linesize * Avi->yres + 256 );
+
+		if( mapped )
+			return mapped;
+	}
+
+	return c->back;
+}
+#endif // AVI_THREADS
+
+static void AVI_UploadPicture( movie_state_t *Avi, int texnum )
+{
+	if( texnum <= 0 )
+		return;
+
+	// the screen has a texture of the size of the movie, others get what they ask for
+	const int width = Avi->texture ? Avi->w : Avi->xres;
+	const int height = Avi->texture ? Avi->h : Avi->yres;
+
+	ref.dllFuncs.GL_UpdateTexture( texnum, Avi->xres, Avi->yres, width, height, Avi->dst, PF_BGRA_32 );
+}
+
 /*
 ================
 AVI_UpdatePicture
 
-hands the newest decoded frame (in vframe_copy) to the converter and takes what it has finished.
-Returns true if dst holds a new picture. With wait the newest frame is in dst afterwards.
+hands the newest decoded frame (in vframe_copy) to the converter and puts what it has finished
+into the texture. Returns true if the texture got a new picture. With wait it gets the newest one.
 ================
 */
-static qboolean AVI_UpdatePicture( movie_state_t *Avi, qboolean wait )
+static qboolean AVI_UpdatePicture( movie_state_t *Avi, int texnum, qboolean wait )
 {
 	qboolean pending = Avi->vframe_copy->data[0] != NULL;
 	qboolean fresh = false;
@@ -503,11 +542,21 @@ static qboolean AVI_UpdatePicture( movie_state_t *Avi, qboolean wait )
 		{
 			if( c->state == CONVERT_DONE )
 			{
-				byte *picture = Avi->dst;
-				Avi->dst = c->back;
-				c->back = picture;
+				// the thread is idle, the lock isn't needed for the card
+				if( c->target != c->back )
+				{
+					if( ref.dllFuncs.GL_UploadPictureBuffer( c->buffer, texnum, Avi->xres, Avi->yres ))
+						fresh = true;
+				}
+				else
+				{
+					byte *picture = Avi->dst;
+					Avi->dst = c->back;
+					c->back = picture;
+					AVI_UploadPicture( Avi, texnum );
+					fresh = true;
+				}
 				c->state = CONVERT_IDLE;
-				fresh = true;
 			}
 
 			// a frame which finds the thread busy waits and is replaced by a newer one
@@ -516,6 +565,7 @@ static qboolean AVI_UpdatePicture( movie_state_t *Avi, qboolean wait )
 				AVFrame *free_frame = c->job;
 				c->job = Avi->vframe_copy;
 				Avi->vframe_copy = free_frame;
+				c->target = AVI_PictureTarget( Avi, texnum );
 				c->state = CONVERT_BUSY;
 				pending = false;
 				SDL_BroadcastCondition( c->changed );
@@ -536,6 +586,7 @@ static qboolean AVI_UpdatePicture( movie_state_t *Avi, qboolean wait )
 	if( pending )
 	{
 		AVI_Convert( Avi, Avi->vframe_copy, Avi->dst );
+		AVI_UploadPicture( Avi, texnum );
 		fresh = true;
 	}
 
@@ -641,22 +692,18 @@ qboolean AVI_Think( movie_state_t *Avi )
 	}
 
 	// the first picture has to be there at once, the last one too: a finished movie isn't asked again
-	const qboolean redraw = AVI_UpdatePicture( Avi, !Avi->has_picture || ended );
-	if( redraw )
+	const int texnum = Avi->texture == 0 ? SCR_GetCinematicTexture() : Avi->texture;
+
+	if( AVI_UpdatePicture( Avi, texnum, !Avi->has_picture || ended ))
 		Avi->has_picture = true;
 
 	if( Avi->texture == 0 )
 	{
-		int cinTexture = SCR_GetCinematicTexture();
 		int w = Avi->w >= 0 ? Avi->w : refState.width;
 		int h = Avi->h >= 0 ? Avi->h : refState.height;
 
-		if( redraw )
-			ref.dllFuncs.GL_UpdateTexture( cinTexture, Avi->xres, Avi->yres, Avi->xres, Avi->yres, Avi->dst, PF_BGRA_32 );
-		ref.dllFuncs.R_DrawStretchPic( Avi->x, Avi->y, w, h, 0, 0, 1, 1, cinTexture );
+		ref.dllFuncs.R_DrawStretchPic( Avi->x, Avi->y, w, h, 0, 0, 1, 1, texnum );
 	}
-	else if( redraw && Avi->texture > 0 )
-		ref.dllFuncs.GL_UpdateTexture( Avi->texture, Avi->xres, Avi->yres, Avi->w, Avi->h, Avi->dst, PF_BGRA_32 );
 
 	if( ended )
 		return false;
