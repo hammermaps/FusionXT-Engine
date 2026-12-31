@@ -46,8 +46,8 @@ typedef SDL_cond avi_cond_t;
 typedef enum
 {
 	CONVERT_IDLE = 0,
-	CONVERT_BUSY, // the thread owns job and back
-	CONVERT_DONE, // back holds a new picture
+	CONVERT_BUSY, // the thread owns job and target
+	CONVERT_DONE, // target holds a new picture
 } avi_convert_t;
 
 typedef struct
@@ -303,9 +303,10 @@ qboolean AVI_HaveAudioTrack( const movie_state_t *Avi )
 }
 
 // just let it compile, bruh!
+// not available: pictures go straight to the card
 byte *AVI_GetVideoFrame( movie_state_t *Avi, int target )
 {
-	return Avi->dst;
+	return NULL;
 }
 
 static void AVI_StreamAudio( movie_state_t *Avi )
