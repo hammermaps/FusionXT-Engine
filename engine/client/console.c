@@ -2557,13 +2557,7 @@ void Con_DrawVersion( void )
 	Con_GetSDLVersionString( sdlversion, sizeof( sdlversion ));
 	Con_GetModVersionString( modversion, sizeof( modversion ));
 
-	if( cls.key_dest == key_menu )
-	{
-		Q_snprintf( curbuild, sizeof( curbuild ),
-			"v%i/" XASH_VERSION " | %s | %s (%s-%s build %i)",
-			PROTOCOL_VERSION, modversion, sdlversion, Q_buildos(), Q_buildarch(), Q_buildnum( ));
-	}
-	else
+	if( cls.key_dest != key_menu )
 	{
 		qboolean draw_version;
 
@@ -2576,11 +2570,10 @@ void Con_DrawVersion( void )
 
 		if( !draw_version )
 			return;
-
-		Q_snprintf( curbuild, sizeof( curbuild ),
-			XASH_ENGINE_NAME " v%i/" XASH_VERSION " | %s | %s (%s-%s build %i)",
-			PROTOCOL_VERSION, modversion, sdlversion, Q_buildos(), Q_buildarch(), Q_buildnum( ));
 	}
+
+	Q_snprintf( curbuild, sizeof( curbuild ), "%s | %s (%s-%s build %i)",
+		modversion, sdlversion, Q_buildos(), Q_buildarch(), Q_buildnum( ));
 
 	int stringLen, charH = 0;
 	Con_DrawStringLen( curbuild, &stringLen, &charH );
@@ -2588,12 +2581,6 @@ void Con_DrawVersion( void )
 	int height = refState.height - charH * 1.05f;
 
 	Con_DrawString( start, height, curbuild, color );
-
-	if( GI && GI->components[0] )
-	{
-		Con_DrawStringLen( GI->components, &stringLen, NULL );
-		Con_DrawString( refState.width - stringLen * 1.05f, height - charH, GI->components, color );
-	}
 }
 
 /*
