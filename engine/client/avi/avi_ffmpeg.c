@@ -41,6 +41,7 @@ struct movie_state_s
 
 	int64_t first_time;
 	int64_t last_time;
+	int64_t think_time; // when the movie was asked for last
 
 	// video stream
 	byte *dst;
@@ -206,6 +207,10 @@ static int AVI_OpenCodecContext( AVCodecContext **dst_dec_ctx, AVFormatContext *
 
 	dec_ctx->pkt_timebase = st->time_base;
 
+	// pictures are decoded in the background, the frame of the game only waits for the next one
+	if( type == AVMEDIA_TYPE_VIDEO )
+		dec_ctx->thread_count = 4;
+
 	if(( ret = pavcodec_open2( dec_ctx, dec, NULL )) < 0 )
 	{
 		AVI_SpewAvError( quiet, "avcodec_open2", ret );
@@ -350,8 +355,7 @@ static void AVI_HandleAudio( movie_state_t *Avi, const AVFrame *frame )
 
 qboolean AVI_Think( movie_state_t *Avi )
 {
-	qboolean decoded = false;
-	qboolean flushing = false;
+	qboolean ended = false;
 	qboolean redraw = false;
 
 	if( !Avi->video_ctx )
@@ -360,19 +364,24 @@ qboolean AVI_Think( movie_state_t *Avi )
 	const double timebase = (double)Avi->video_ctx->pkt_timebase.den / Avi->video_ctx->pkt_timebase.num;
 	int64_t curtime = round( Platform_DoubleTime() * timebase );
 
+	// movies of the world stand while a single player game does, those of menus keep the soundtrack number
+	const qboolean game_stands = Avi->entnum != S_RAW_SOUND_SOUNDTRACK && cls.state == ca_active && !cl.background
+		&& ( cl.paused || ( cl.maxclients == 1 && cls.key_dest != key_game ));
+	const qboolean stands = Avi->paused || game_stands;
+
 	if( !Avi->first_time ) // always remember at which timestamp we started playing
 		Avi->first_time = curtime;
-
-	if( Avi->paused )
+	else if( stands || curtime - Avi->think_time > timebase / 2 )
 	{
-		// FIXME: there might be a better way to do this
-		Avi->last_time = curtime;
-		return true;
+		// time in which nobody asked, like for a screen out of sight, doesn't count either
+		Avi->first_time += curtime - Avi->think_time;
+		Avi->last_time += curtime - Avi->think_time;
 	}
+	Avi->think_time = curtime;
 
 	// Con_NPrintf( 1, "cached_audio_buf_len = %zu", Avi->cached_audio_buf_len );
 
-	while( 1 ) // try to get multiple decoded frames to keep up when we're running at low fps
+	while( !stands ) // try to get multiple decoded frames to keep up when we're running at low fps
 	{
 		int res;
 
@@ -384,48 +393,12 @@ qboolean AVI_Think( movie_state_t *Avi )
 		if( Avi->last_time > curtime )
 			break;
 
-		if(( res = pav_read_frame( Avi->fmt_ctx, Avi->pkt )) >= 0 )
-		{
-			if( Avi->pkt->stream_index == Avi->audio_stream && Avi->audio_ctx )
-			{
-				res = pavcodec_send_packet( Avi->audio_ctx, Avi->pkt );
-				if( res < 0 )
-					AVI_SpewAvError( Avi->quiet, "avcodec_send_packet (audio)", res );
-			}
-			else if( Avi->pkt->stream_index == Avi->video_stream )
-			{
-				res = pavcodec_send_packet( Avi->video_ctx, Avi->pkt );
-				if( res < 0 )
-					AVI_SpewAvError( Avi->quiet, "avcodec_send_packet (video)", res );
-			}
-			pav_packet_unref( Avi->pkt );
-		}
-		else
-		{
-			if( res != AVERROR_EOF )
-				AVI_SpewAvError( Avi->quiet, "av_read_frame", res );
+		// one frame at a time: the decoder threads hold back some, at the end too
+		res = pavcodec_receive_frame( Avi->video_ctx, Avi->vframe );
 
-			if( Avi->audio_ctx )
-				pavcodec_flush_buffers( Avi->audio_ctx );
-
-			pavcodec_flush_buffers( Avi->video_ctx );
-			flushing = true;
-			break;
-		}
-
-		if( Avi->audio_ctx )
-		{
-			while( pavcodec_receive_frame( Avi->audio_ctx, Avi->aframe ) == 0 )
-			{
-				AVI_HandleAudio( Avi, Avi->aframe );
-				decoded = true;
-			}
-		}
-
-		while( pavcodec_receive_frame( Avi->video_ctx, Avi->vframe ) == 0 )
+		if( res == 0 )
 		{
 			Avi->last_time = Avi->first_time + Avi->vframe->best_effort_timestamp;
-			decoded = true;
 
 			if( FBitSet( Avi->vframe->flags, AV_FRAME_FLAG_CORRUPT|AV_FRAME_FLAG_DISCARD ))
 				continue;
@@ -436,7 +409,48 @@ qboolean AVI_Think( movie_state_t *Avi )
 			pav_frame_unref( Avi->vframe_copy );
 			if( pav_frame_ref( Avi->vframe_copy, Avi->vframe ) == 0 )
 				redraw = true;
+			continue;
 		}
+
+		if( res != AVERROR( EAGAIN ))
+		{
+			if( res != AVERROR_EOF )
+				AVI_SpewAvError( Avi->quiet, "avcodec_receive_frame (video)", res );
+			ended = true;
+			break;
+		}
+
+		// the decoder wants more
+		if(( res = pav_read_frame( Avi->fmt_ctx, Avi->pkt )) < 0 )
+		{
+			if( res != AVERROR_EOF )
+				AVI_SpewAvError( Avi->quiet, "av_read_frame", res );
+
+			// hand out what is left
+			if( pavcodec_send_packet( Avi->video_ctx, NULL ) < 0 )
+			{
+				ended = true;
+				break;
+			}
+			continue;
+		}
+
+		if( Avi->pkt->stream_index == Avi->audio_stream && Avi->audio_ctx )
+		{
+			res = pavcodec_send_packet( Avi->audio_ctx, Avi->pkt );
+			if( res < 0 )
+				AVI_SpewAvError( Avi->quiet, "avcodec_send_packet (audio)", res );
+
+			while( pavcodec_receive_frame( Avi->audio_ctx, Avi->aframe ) == 0 )
+				AVI_HandleAudio( Avi, Avi->aframe );
+		}
+		else if( Avi->pkt->stream_index == Avi->video_stream )
+		{
+			res = pavcodec_send_packet( Avi->video_ctx, Avi->pkt );
+			if( res < 0 )
+				AVI_SpewAvError( Avi->quiet, "avcodec_send_packet (video)", res );
+		}
+		pav_packet_unref( Avi->pkt );
 	}
 
 	if( redraw )
@@ -459,8 +473,8 @@ qboolean AVI_Think( movie_state_t *Avi )
 	else if( redraw && Avi->texture > 0 )
 		ref.dllFuncs.GL_UpdateTexture( Avi->texture, Avi->xres, Avi->yres, Avi->w, Avi->h, Avi->dst, PF_BGRA_32 );
 
-	if( flushing && !decoded )
-		return false; // probably hit an EOF
+	if( ended )
+		return false;
 
 	return true;
 }
