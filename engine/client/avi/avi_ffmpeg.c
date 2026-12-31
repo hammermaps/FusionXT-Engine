@@ -25,6 +25,43 @@ static poolhandle_t avi_mempool;
 #if XASH_AVI == AVI_FFMPEG
 #include "avi_ffmpeg.h"
 
+// pictures are converted to the format of the textures in a thread of their own per movie
+#if XASH_SDL == 3
+#include <SDL3/SDL.h>
+#define AVI_THREADS 1
+typedef SDL_Mutex avi_mutex_t;
+typedef SDL_Condition avi_cond_t;
+#elif XASH_SDL == 2
+#include <SDL.h>
+#define AVI_THREADS 1
+typedef SDL_mutex avi_mutex_t;
+typedef SDL_cond avi_cond_t;
+#define SDL_CreateCondition    SDL_CreateCond
+#define SDL_DestroyCondition   SDL_DestroyCond
+#define SDL_WaitCondition      SDL_CondWait
+#define SDL_BroadcastCondition SDL_CondBroadcast
+#endif
+
+#if AVI_THREADS
+typedef enum
+{
+	CONVERT_IDLE = 0,
+	CONVERT_BUSY, // the thread owns job and back
+	CONVERT_DONE, // back holds a new picture
+} avi_convert_t;
+
+typedef struct
+{
+	SDL_Thread *thread;
+	avi_mutex_t *lock;
+	avi_cond_t *changed;
+	AVFrame *job;
+	byte *back;
+	avi_convert_t state;
+	qboolean quit;
+} avi_converter_t;
+#endif // AVI_THREADS
+
 struct movie_state_s
 {
 	// ffmpeg contexts
@@ -42,6 +79,10 @@ struct movie_state_s
 	int64_t first_time;
 	int64_t last_time;
 	int64_t think_time; // when the movie was asked for last
+
+#if AVI_THREADS
+	avi_converter_t convert;
+#endif
 
 	// video stream
 	byte *dst;
@@ -76,6 +117,7 @@ struct movie_state_s
 	byte active : 1;
 	byte quiet  : 1;
 	byte paused : 1;
+	byte has_picture : 1;
 };
 
 qboolean AVI_SetParm( movie_state_t *Avi, enum movie_parms_e parm, ... )
@@ -353,10 +395,156 @@ static void AVI_HandleAudio( movie_state_t *Avi, const AVFrame *frame )
 	// Con_Printf( "%s: got audio chunk of size %d samples\n", __func__, outsamples );
 }
 
+static void AVI_Convert( movie_state_t *Avi, AVFrame *frame, byte *dst )
+{
+	psws_scale( Avi->sws_ctx, (void*)frame->data, frame->linesize, 0, Avi->video_ctx->height, &dst, &Avi->dst_linesize );
+	pav_frame_unref( frame );
+}
+
+#if AVI_THREADS
+static int SDLCALL AVI_ConvertThread( void *data )
+{
+	movie_state_t *Avi = data;
+	avi_converter_t *c = &Avi->convert;
+
+	SDL_LockMutex( c->lock );
+	while( !c->quit )
+	{
+		if( c->state != CONVERT_BUSY )
+		{
+			SDL_WaitCondition( c->changed, c->lock );
+			continue;
+		}
+
+		SDL_UnlockMutex( c->lock );
+		AVI_Convert( Avi, c->job, c->back );
+		SDL_LockMutex( c->lock );
+
+		c->state = CONVERT_DONE;
+		SDL_BroadcastCondition( c->changed );
+	}
+	SDL_UnlockMutex( c->lock );
+
+	return 0;
+}
+
+static void AVI_StopConverter( movie_state_t *Avi )
+{
+	avi_converter_t *c = &Avi->convert;
+
+	if( c->thread )
+	{
+		SDL_LockMutex( c->lock );
+		c->quit = true;
+		SDL_BroadcastCondition( c->changed );
+		SDL_UnlockMutex( c->lock );
+		SDL_WaitThread( c->thread, NULL );
+	}
+
+	if( c->changed )
+		SDL_DestroyCondition( c->changed );
+	if( c->lock )
+		SDL_DestroyMutex( c->lock );
+	pav_frame_free( &c->job );
+	pav_free( c->back );
+	memset( c, 0, sizeof( *c ));
+}
+
+static qboolean AVI_StartConverter( movie_state_t *Avi )
+{
+	avi_converter_t *c = &Avi->convert;
+	byte *back[4];
+	int linesize[4];
+
+	if( c->thread )
+		return true;
+
+	if( pav_image_alloc( back, linesize, Avi->xres, Avi->yres, AV_PIX_FMT_BGR0, 1 ) < 0 )
+		return false;
+
+	c->back = back[0];
+	c->job = pav_frame_alloc();
+	c->lock = SDL_CreateMutex();
+	c->changed = SDL_CreateCondition();
+
+	if( c->job && c->lock && c->changed )
+		c->thread = SDL_CreateThread( AVI_ConvertThread, "movie converter", Avi );
+
+	if( !c->thread )
+	{
+		AVI_StopConverter( Avi );
+		return false;
+	}
+
+	return true;
+}
+#endif // AVI_THREADS
+
+/*
+================
+AVI_UpdatePicture
+
+hands the newest decoded frame (in vframe_copy) to the converter and takes what it has finished.
+Returns true if dst holds a new picture. With wait the newest frame is in dst afterwards.
+================
+*/
+static qboolean AVI_UpdatePicture( movie_state_t *Avi, qboolean wait )
+{
+	qboolean pending = Avi->vframe_copy->data[0] != NULL;
+	qboolean fresh = false;
+
+#if AVI_THREADS
+	if(( pending || Avi->convert.thread ) && AVI_StartConverter( Avi ))
+	{
+		avi_converter_t *c = &Avi->convert;
+
+		SDL_LockMutex( c->lock );
+		while( 1 )
+		{
+			if( c->state == CONVERT_DONE )
+			{
+				byte *picture = Avi->dst;
+				Avi->dst = c->back;
+				c->back = picture;
+				c->state = CONVERT_IDLE;
+				fresh = true;
+			}
+
+			// a frame which finds the thread busy waits and is replaced by a newer one
+			if( c->state == CONVERT_IDLE && pending )
+			{
+				AVFrame *free_frame = c->job;
+				c->job = Avi->vframe_copy;
+				Avi->vframe_copy = free_frame;
+				c->state = CONVERT_BUSY;
+				pending = false;
+				SDL_BroadcastCondition( c->changed );
+			}
+
+			if( !wait || ( c->state == CONVERT_IDLE && !pending ))
+				break;
+
+			if( c->state == CONVERT_BUSY )
+				SDL_WaitCondition( c->changed, c->lock );
+		}
+		SDL_UnlockMutex( c->lock );
+
+		return fresh;
+	}
+#endif // AVI_THREADS
+
+	if( pending )
+	{
+		AVI_Convert( Avi, Avi->vframe_copy, Avi->dst );
+		fresh = true;
+	}
+
+	return fresh;
+}
+
 qboolean AVI_Think( movie_state_t *Avi )
 {
 	qboolean ended = false;
-	qboolean redraw = false;
 
 	if( !Avi->video_ctx )
 		return false;
@@ -407,8 +595,7 @@ qboolean AVI_Think( movie_state_t *Avi )
 				continue;
 
 			pav_frame_unref( Avi->vframe_copy );
-			if( pav_frame_ref( Avi->vframe_copy, Avi->vframe ) == 0 )
-				redraw = true;
+			pav_frame_ref( Avi->vframe_copy, Avi->vframe );
 			continue;
 		}
 
@@ -453,12 +640,10 @@ qboolean AVI_Think( movie_state_t *Avi )
 		pav_packet_unref( Avi->pkt );
 	}
 
+	// the first picture has to be there at once, the last one too: a finished movie isn't asked again
+	const qboolean redraw = AVI_UpdatePicture( Avi, !Avi->has_picture || ended );
 	if( redraw )
-	{
-		psws_scale( Avi->sws_ctx, (void*)Avi->vframe_copy->data, Avi->vframe_copy->linesize, 0, Avi->video_ctx->height,
-			&Avi->dst, &Avi->dst_linesize );
-		pav_frame_unref( Avi->vframe_copy );
-	}
+		Avi->has_picture = true;
 
 	if( Avi->texture == 0 )
 	{
@@ -615,6 +800,9 @@ void AVI_CloseVideo( movie_state_t *Avi )
 		pavcodec_free_context( &Avi->audio_ctx );
 		pav_frame_free( &Avi->aframe );
 
+#if AVI_THREADS
+		AVI_StopConverter( Avi ); // before anything it works with goes
+#endif
 		pav_free( Avi->dst );
 		psws_freeContext( Avi->sws_ctx );
 		pavcodec_free_context( &Avi->video_ctx );
