@@ -542,19 +542,18 @@ void AVI_OpenVideo( movie_state_t *Avi, const char *filename, qboolean load_audi
 	Avi->dst = dst[0];
 	Avi->dst_linesize = dst_linesize[0];
 
+	// a movie without sound plays silently
+	Avi->audio_stream = -1;
 	if( load_audio )
+		Avi->audio_stream = AVI_OpenCodecContext( &Avi->audio_ctx, Avi->fmt_ctx, AVMEDIA_TYPE_AUDIO, true );
+
+	if( Avi->audio_stream >= 0 )
 	{
 		if( !( Avi->aframe = pav_frame_alloc( )))
 		{
 			AVI_SpewAvError( quiet, "av_frame_alloc (audio)", 0 );
 			return;
 		}
-
-		Avi->audio_stream = AVI_OpenCodecContext( &Avi->audio_ctx, Avi->fmt_ctx, AVMEDIA_TYPE_AUDIO, quiet );
-
-		// audio stream was requested but it wasn't found
-		if( Avi->audio_stream < 0 )
-			return;
 
 		const AVChannelLayout mono = AV_CHANNEL_LAYOUT_MONO;
 		const AVChannelLayout stereo = AV_CHANNEL_LAYOUT_STEREO;
