@@ -71,6 +71,7 @@ struct movie_state_s
 	AVCodecContext *video_ctx;
 	AVCodecContext *audio_ctx;
 	struct SwsContext *sws_ctx;
+	struct SwsContext *color_ctx; // scales a picture to its average colour
 	struct SwrContext *swr_ctx;
 
 	AVPacket *pkt;
@@ -120,6 +121,8 @@ struct movie_state_s
 	byte quiet  : 1;
 	byte paused : 1;
 	byte has_picture : 1;
+	byte color[3];      // average of the shown picture
+	byte next_color[3]; // of the converted one, written with it
 };
 
 qboolean AVI_SetParm( movie_state_t *Avi, enum movie_parms_e parm, ... )
@@ -171,6 +174,12 @@ qboolean AVI_SetParm( movie_state_t *Avi, enum movie_parms_e parm, ... )
 			fval = va_arg( va, double );
 			Avi->attn = Q_max( 0.0f, fval );
 			break;
+		case AVI_GET_COLOR:
+		{
+			byte *color = va_arg( va, byte * );
+			memcpy( color, Avi->color, sizeof( Avi->color ));
+			break;
+		}
 		case AVI_PAUSE:
 			Avi->paused = true;
 			break;
@@ -400,6 +409,18 @@ static void AVI_HandleAudio( movie_state_t *Avi, const AVFrame *frame )
 static void AVI_Convert( movie_state_t *Avi, AVFrame *frame, byte *dst )
 {
 	psws_scale( Avi->sws_ctx, (void*)frame->data, frame->linesize, 0, Avi->video_ctx->height, &dst, &Avi->dst_linesize );
+
+	if( Avi->color_ctx )
+	{
+		byte pixel[16] = { 0 };
+		byte *out[4] = { pixel };
+		const int linesize[4] = { sizeof( pixel ) };
+
+		psws_scale( Avi->color_ctx, (void*)frame->data, frame->linesize, 0, Avi->video_ctx->height, out, linesize );
+		Avi->next_color[0] = pixel[2]; // BGR0
+		Avi->next_color[1] = pixel[1];
+		Avi->next_color[2] = pixel[0];
+	}
 	pav_frame_unref( frame );
 }
 
@@ -556,6 +577,7 @@ static qboolean AVI_UpdatePicture( movie_state_t *Avi, int texnum, qboolean wait
 					AVI_UploadPicture( Avi, texnum );
 					fresh = true;
 				}
+				memcpy( Avi->color, Avi->next_color, sizeof( Avi->color ));
 				c->state = CONVERT_IDLE;
 			}
 
@@ -586,6 +608,7 @@ static qboolean AVI_UpdatePicture( movie_state_t *Avi, int texnum, qboolean wait
 	if( pending )
 	{
 		AVI_Convert( Avi, Avi->vframe_copy, Avi->dst );
+		memcpy( Avi->color, Avi->next_color, sizeof( Avi->color ));
 		AVI_UploadPicture( Avi, texnum );
 		fresh = true;
 	}
@@ -777,6 +800,9 @@ void AVI_OpenVideo( movie_state_t *Avi, const char *filename, qboolean load_audi
 		return;
 	}
 
+	// only for the light of screens, a movie plays without it too
+	Avi->color_ctx = psws_getContext( Avi->xres, Avi->yres, Avi->pix_fmt, 1, 1, AV_PIX_FMT_BGR0, SWS_AREA, NULL, NULL, NULL );
+
 	byte *dst[4];
 	int dst_linesize[4];
 	if(( ret = pav_image_alloc( dst, dst_linesize, Avi->xres, Avi->yres, AV_PIX_FMT_BGR0, 1 )) < 0 )
@@ -852,6 +878,7 @@ void AVI_CloseVideo( movie_state_t *Avi )
 #endif
 		pav_free( Avi->dst );
 		psws_freeContext( Avi->sws_ctx );
+		psws_freeContext( Avi->color_ctx );
 		pavcodec_free_context( &Avi->video_ctx );
 		pav_frame_free( &Avi->vframe );
 		pav_frame_free( &Avi->vframe_copy );

@@ -187,6 +187,7 @@ enum movie_parms_e
 	AVI_ATTN, // (float) attenuation value
 	AVI_PAUSE, // no argument, pauses playback
 	AVI_RESUME, // no argument, resumes playback
+	AVI_GET_COLOR, // (byte *) writes the average red, green and blue of the picture, for light which it gives
 };
 
 struct movie_state_s;
@@ -491,6 +492,9 @@ enum movie_parms_e
 	AVI_ENTNUM, // (int) entity number, -1 for no spatialization
 	AVI_VOLUME, // (int) volume from 0 to 255
 	AVI_ATTN,
+	AVI_PAUSE,
+	AVI_RESUME,
+	AVI_GET_COLOR, // (byte *) writes the average red, green and blue of the picture
 };
 
 struct movie_state_s;
