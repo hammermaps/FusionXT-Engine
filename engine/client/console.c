@@ -2537,11 +2537,22 @@ static void Con_GetSDLVersionString( char *dest, size_t size )
 static void Con_GetModVersionString( char *dest, size_t size )
 {
 	if( GI && GI->version_string[0] )
-		Q_snprintf( dest, size, "%s %s", GI->title[0] ? GI->title : "PrimeXT", GI->version_string );
+		Q_snprintf( dest, size, "%s %s", GI->title[0] ? GI->title : "FusionXT", GI->version_string );
 	else if( GI && GI->version > 0.0f )
-		Q_snprintf( dest, size, "%s %g", GI->title[0] ? GI->title : "PrimeXT", GI->version );
+		Q_snprintf( dest, size, "%s %g", GI->title[0] ? GI->title : "FusionXT", GI->version );
 	else
-		Q_strncpy( dest, "PrimeXT", size );
+		Q_strncpy( dest, "FusionXT", size );
+}
+
+// "<game> <commit>, engine <commit>": the game library names its commit in a variable, others leave it out
+static void Con_GetCommitString( char *dest, size_t size )
+{
+	const char *game = Cvar_VariableString( "game_commit" );
+
+	if( !COM_StringEmpty( game ))
+		Q_snprintf( dest, size, "game %s, engine %s", game, g_buildcommit );
+	else
+		Q_snprintf( dest, size, "engine %s", g_buildcommit );
 }
 
 void Con_DrawVersion( void )
@@ -2549,13 +2560,14 @@ void Con_DrawVersion( void )
 	// draws the current build
 	byte	*color = g_color_table[7];
 	string	curbuild;
-	string	sdlversion, modversion;
+	string	sdlversion, modversion, commits;
 
 	if( !scr_drawversion.value )
 		return;
 
 	Con_GetSDLVersionString( sdlversion, sizeof( sdlversion ));
 	Con_GetModVersionString( modversion, sizeof( modversion ));
+	Con_GetCommitString( commits, sizeof( commits ));
 
 	if( cls.key_dest != key_menu )
 	{
@@ -2572,8 +2584,8 @@ void Con_DrawVersion( void )
 			return;
 	}
 
-	Q_snprintf( curbuild, sizeof( curbuild ), "%s | %s (%s-%s build %i)",
-		modversion, sdlversion, Q_buildos(), Q_buildarch(), Q_buildnum( ));
+	Q_snprintf( curbuild, sizeof( curbuild ), "%s | %s | %s (%s-%s build %i)",
+		modversion, commits, sdlversion, Q_buildos(), Q_buildarch(), Q_buildnum( ));
 
 	int stringLen, charH = 0;
 	Con_DrawStringLen( curbuild, &stringLen, &charH );
