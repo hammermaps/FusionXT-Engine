@@ -1018,6 +1018,15 @@ static qboolean GL_UploadTexture( gl_texture_t *tex, rgbdata_t *pic )
 
 		if( ImageCompressed( pic->type ))
 		{
+			uint skip = 0;
+
+			// the caller streams the large levels, but the texture keeps its full size
+			if( FBitSet( tex->flags, TF_SKIP_LARGE_MIPS ) && numSides == 1 && !texture3d )
+			{
+				while( skip + 1 < pic->numMips && (( Q_max( tex->width, tex->height ) >> skip ) > 128 ))
+					skip++;
+			}
+
 			for( uint j = 0; j < Q_max( 1, pic->numMips ); j++ )
 			{
 				uint width = Q_max( 1, ( tex->width >> j ));
@@ -1025,7 +1034,14 @@ static qboolean GL_UploadTexture( gl_texture_t *tex, rgbdata_t *pic )
 				uint depth = texture3d ? Q_max( 1, ( tex->depth >> j )) : tex->depth;
 				texsize = GL_CalcTextureSize( tex->format, width, height, depth );
 				size_t size = gEngfuncs.Image_CalcImageSize( pic->type, width, height, depth );
-				GL_TextureImageCompressed( tex, i, j, width, height, depth, size, buf );
+
+				if( j < skip )
+				{
+					buf += size;
+					continue;
+				}
+
+				GL_TextureImageCompressed( tex, i, j - skip, width, height, depth, size, buf );
 				tex->size += texsize;
 				buf += size; // move pointer
 				tex->numMips++;
