@@ -1,6 +1,6 @@
 [submodule "mainui"]
 	path = 3rdparty/mainui
-	url = https://github.com/hammermaps/mainui_cpp
+	url = https://github.com/hammermaps/FusionXT-MainUI
 [submodule "ref_gl/nanogl"]
 	path = 3rdparty/nanogl
 	url = https://github.com/FWGS/nanogl
@@ -52,4 +52,4 @@
 	url = https://github.com/libsdl-org/mpg123
 [submodule "masterserver"]
 	path = masterserver
-	url = https://github.com/hammermaps/XashMS-GM.git
+	url = https://github.com/hammermaps/FusionXT-MasterServer.git
