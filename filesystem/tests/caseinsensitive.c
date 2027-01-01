@@ -261,6 +261,31 @@ static qboolean TestRenamedEntry( void )
 	return RemoveTree( "Renamed" );
 }
 
+// an old directory is not read again for missing files, but a new file must still be found
+static qboolean TestLaterFile( void )
+{
+	int magic = rand();
+
+	if( mkdir( "Later", 0777 ) < 0 || !WriteSysFile( "Later/a.bin", &magic, sizeof( magic )))
+		return false;
+
+	sleep( 3 );
+
+	if( g_fs.FileExists( "later/b.bin", true ) || g_fs.FileExists( "later/b.bin", true ))
+	{
+		printf( "FileExists of a file which isn't there\n" );
+		return false;
+	}
+
+	if( !WriteSysFile( "Later/B.bin", &magic, sizeof( magic )))
+		return false;
+
+	if( !CheckFileContents( "later/b.bin", &magic, sizeof( magic )))
+		return false;
+
+	return RemoveTree( "Later" );
+}
+
 static qboolean CheckTwins( int magic )
 {
 	return CheckFileContents( "Twins/Case/a.bin", &magic, sizeof( magic ))
@@ -368,7 +393,7 @@ int main( void )
 
 #if XASH_POSIX
 	// leftovers of a failed run, remove them before the game directory gets cached
-	if( !RemoveTree( "Stale" ) || !RemoveTree( "Renamed" ) || !RemoveTree( "Twins" ) || !RemoveTree( "Slashes" ))
+	if( !RemoveTree( "Stale" ) || !RemoveTree( "Renamed" ) || !RemoveTree( "Twins" ) || !RemoveTree( "Slashes" ) || !RemoveTree( "Later" ))
 		return EXIT_FAILURE;
 #endif
 
@@ -389,6 +414,9 @@ int main( void )
 		return EXIT_FAILURE;
 
 	if( !TestRepeatedSlashes())
+		return EXIT_FAILURE;
+
+	if( !TestLaterFile())
 		return EXIT_FAILURE;
 #endif
 

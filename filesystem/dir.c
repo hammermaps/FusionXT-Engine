@@ -20,6 +20,7 @@ GNU General Public License for more details.
 #include <fcntl.h>
 #include <errno.h>
 #include <stddef.h>
+#include <time.h>
 #if XASH_POSIX
 #include <unistd.h>
 #include <sys/ioctl.h>
@@ -49,6 +50,7 @@ typedef struct dir_s
 	string name;
 	int numentries;
 	struct dir_s *entries; // sorted
+	time_t listed; // modification time of the directory when it was read, 0 if it can't be trusted
 } dir_t;
 
 static qboolean Platform_GetDirectoryCaseSensitivity( const char *dir )
@@ -95,6 +97,7 @@ static void FS_FreeDirEntries( dir_t *dir )
 	}
 
 	dir->numentries = DIRENTRY_NOT_SCANNED;
+	dir->listed = 0;
 }
 
 static void FS_InitDirEntries( dir_t *dir, const stringlist_t *list )
@@ -109,6 +112,7 @@ static void FS_InitDirEntries( dir_t *dir, const stringlist_t *list )
 		Q_strncpy( entry->name, list->strings[i], sizeof( entry->name ));
 		entry->numentries = DIRENTRY_NOT_SCANNED;
 		entry->entries = NULL;
+		entry->listed = 0;
 	}
 
 	qsort( dir->entries, dir->numentries, sizeof( dir->entries[0] ), FS_SortDirEntries );
@@ -222,6 +226,7 @@ static void FS_MergeDirEntries( dir_t *dir, const stringlist_t *list )
 
 		newentry->numentries = oldentry->numentries;
 		newentry->entries = oldentry->entries;
+		newentry->listed = oldentry->listed;
 	}
 
 	// now we can free old tree and replace it with temporary
@@ -231,10 +236,29 @@ static void FS_MergeDirEntries( dir_t *dir, const stringlist_t *list )
 	dir->entries = temp.entries;
 }
 
+static time_t FS_DirModified( const char *path )
+{
+	char temp[MAX_SYSPATH];
+	struct stat buf;
+	size_t len = Q_strncpy( temp, path, sizeof( temp ));
+
+	// windows can't stat a directory with a trailing slash
+	while( len > 1 && len < sizeof( temp ) && temp[len - 1] == '/' )
+		temp[--len] = 0;
+
+	return stat( temp, &buf ) < 0 ? 0 : buf.st_mtime;
+}
+
 static int FS_MaybeUpdateDirEntries( dir_t *dir, const char *path, const char *entryname )
 {
 	stringlist_t list;
 	int ret;
+	const time_t modified = FS_DirModified( path );
+
+	// nothing was added, removed or renamed since it was read: don't read it again
+	// for every file which isn't there, that takes seconds in large directories
+	if( modified && modified == dir->listed )
+		return FS_FindDirEntry( dir, entryname, false );
 
 	stringlistinit( &list );
 	listdirectory( &list, path, false );
@@ -283,6 +307,10 @@ static int FS_MaybeUpdateDirEntries( dir_t *dir, const char *path, const char *e
 	}
 
 	stringlistfreecontents( &list );
+
+	// the time has a resolution of seconds at worst, a directory which changed just now
+	// could change again without a new time
+	dir->listed = ( modified && time( NULL ) - modified >= 2 ) ? modified : 0;
 	return ret;
 }
 
