@@ -2331,6 +2331,60 @@ static int Mod_LoadEntities_splitstr_handler( char *prev, char *next, void *user
 
 /*
 =================
+Mod_MapFileTime
+
+A native PXWM map has the name of a BSP in the engine but is in maps/<name>.pxwm.
+=================
+*/
+int Mod_MapFileTime( const char *mapname )
+{
+	char	pxwmname[MAX_QPATH];
+
+	Q_strncpy( pxwmname, mapname, sizeof( pxwmname ));
+	COM_ReplaceExtension( pxwmname, ".pxwm", sizeof( pxwmname ));
+
+	const int bsptime = FS_FileTime( mapname, false );
+	const int pxwmtime = FS_FileTime( pxwmname, false );
+
+	return Q_max( bsptime, pxwmtime );
+}
+
+/*
+=================
+Mod_LoadEntityPatch
+
+The entity list in maps/<name>.ent replaces the one of the map when it is not older than the map.
+=================
+*/
+byte *Mod_LoadEntityPatch( const char *mapname, fs_offset_t *size )
+{
+	char	entfilename[MAX_QPATH];
+	byte	*entpatch;
+
+	Q_strncpy( entfilename, mapname, sizeof( entfilename ));
+	COM_ReplaceExtension( entfilename, ".ent", sizeof( entfilename ));
+
+	// make sure that entity patch is never than bsp
+	int ft1 = Mod_MapFileTime( mapname );
+	int ft2 = FS_FileTime( entfilename, true );
+
+	if( ft2 == -1 )
+		return NULL;
+
+	if( ft1 > ft2 )
+	{
+		Con_Printf( S_WARN "Entity patch is older than the map. Ignored.\n" );
+		return NULL;
+	}
+
+	if(( entpatch = FS_LoadFile( entfilename, size, true )) != NULL )
+		Con_Printf( "^2Read entity patch:^7 %s\n", entfilename );
+
+	return entpatch;
+}
+
+/*
+=================
 Mod_LoadEntities
 =================
 */
@@ -2344,29 +2398,13 @@ static void Mod_LoadEntities( model_t *mod, const dbspmodel_t *bmod )
 
 	if( bmod->isworld )
 	{
-		char        entfilename[MAX_QPATH];
 		fs_offset_t	entpatchsize;
 
 		// if world check for entfile too
-		Q_strncpy( entfilename, mod->name, sizeof( entfilename ));
-		COM_ReplaceExtension( entfilename, ".ent", sizeof( entfilename ));
-
-		// make sure that entity patch is never than bsp
-		int ft1 = FS_FileTime( mod->name, false );
-		int ft2 = FS_FileTime( entfilename, true );
-
-		if( ft2 != -1 )
+		if(( entpatch = Mod_LoadEntityPatch( mod->name, &entpatchsize )) != NULL )
 		{
-			if( ft1 > ft2 )
-			{
-				Con_Printf( S_WARN "Entity patch is older than bsp. Ignored.\n" );
-			}
-			else if(( entpatch = FS_LoadFile( entfilename, &entpatchsize, true )) != NULL )
-			{
-				Con_Printf( "^2Read entity patch:^7 %s\n", entfilename );
-				entdatasize = entpatchsize;
-				entdata = entpatch;
-			}
+			entdatasize = entpatchsize;
+			entdata = (char *)entpatch;
 		}
 	}
 

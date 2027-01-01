@@ -800,6 +800,14 @@ void SV_WriteEntityPatch( const char *filename )
 	file_t      *f;
 	fs_offset_t filelen;
 
+	// of a running PXWM map the engine already has the entity list
+	if( sv.state != ss_dead && sv.worldmodel && sv.worldmodel->type == mod_pxwm && !Q_stricmp( filename, sv.name ))
+	{
+		FS_WriteFile( va( "maps/%s.ent", filename ), sv.worldmodel->entities, Q_strlen( sv.worldmodel->entities ));
+		Con_Printf( "Write 'maps/%s.ent'\n", filename );
+		return;
+	}
+
 	Q_snprintf( bspfilename, sizeof( bspfilename ), "maps/%s.bsp", filename );
 
 	f = FS_Open( bspfilename, "rb", false );

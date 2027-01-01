@@ -659,9 +659,15 @@ static void Mod_LoadPxwmModelFromMeta( model_t *mod, const pxwm_meta_t *meta, qb
 		+ ( mod->maxs[1] - mod->mins[1] ) * ( mod->maxs[1] - mod->mins[1] )
 		+ ( mod->maxs[2] - mod->mins[2] ) * ( mod->maxs[2] - mod->mins[2] )) * 0.5f;
 
-	entlen = strlen( meta->entities ) + 1;
-	mod->entities = Mem_Malloc( mod->mempool, entlen );
-	memcpy( mod->entities, meta->entities, entlen );
+	// maps/<name>.ent replaces the entity list here as it does for BSP maps
+	fs_offset_t patchsize = 0;
+	byte *entpatch = Mod_LoadEntityPatch( mod->name, &patchsize );
+	const char *entities = entpatch ? (const char *)entpatch : meta->entities;
+
+	entlen = entpatch ? patchsize + 1 : strlen( entities ) + 1;
+	mod->entities = Mem_Calloc( mod->mempool, entlen );
+	memcpy( mod->entities, entities, entlen - 1 );
+	Mem_Free( entpatch );
 
 	// A single empty leaf keeps engine visibility/entity-link helpers valid;
 	// PXWM collision and rendering are supplied by the PrimeXT adapters.
@@ -1201,9 +1207,25 @@ Loads in the map and all submodels
 */
 model_t *Mod_LoadWorld( const char *name, qboolean preload )
 {
-	// already loaded?
+	// already loaded? A map or entity patch which was written in the meantime is read again
+	static int maptime, patchtime;
+	char patchname[MAX_QPATH];
+
+	Q_strncpy( patchname, name, sizeof( patchname ));
+	COM_ReplaceExtension( patchname, ".ent", sizeof( patchname ));
+
+	const int newmaptime = Mod_MapFileTime( name );
+	const int newpatchtime = FS_FileTime( patchname, true );
+
 	if( !Q_stricmp( mod_known->name, name ))
-		return mod_known;
+	{
+		if( newmaptime == maptime && newpatchtime == patchtime )
+			return mod_known;
+		Con_Reportf( "%s has changed, loading it again\n", name );
+	}
+
+	maptime = newmaptime;
+	patchtime = newpatchtime;
 
 	// free sequence files on studiomodels
 	Mod_PurgeStudioCache();

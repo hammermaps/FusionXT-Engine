@@ -178,6 +178,8 @@ void Mod_LoadAliasModel( model_t *mod, const void *buffer, size_t buffersize, qb
 
 //
 // mod_bmodel.c
+int Mod_MapFileTime( const char *mapname );
+byte *Mod_LoadEntityPatch( const char *mapname, fs_offset_t *size );
 //
 void Mod_LoadBrushModel( model_t *mod, void *buffer, size_t buffersize, qboolean *loaded );
 void Mod_SetWorldModel( model_t *mod );
