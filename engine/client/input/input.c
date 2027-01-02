@@ -301,6 +301,10 @@ static void IN_CheckMouseState( qboolean active )
 	use_raw_input = ( m_rawinput.value && clgame.client_dll_uses_sdl ) || clgame.dllFuncs.pfnLookEvent != NULL;
 #else
 	use_raw_input = true; // always use SDL code
+#if XASH_SDL == 3
+	// without raw input the pointer speed and acceleration of the desktop apply, which keeps touchpads usable
+	SDL_SetHint( SDL_HINT_MOUSE_RELATIVE_SYSTEM_SCALE, m_rawinput.value ? "0" : "1" );
+#endif // XASH_SDL == 3
 #endif
 
 	if( m_ignore.value )
