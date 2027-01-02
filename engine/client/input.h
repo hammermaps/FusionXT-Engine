@@ -37,6 +37,8 @@ void IN_ClearMouseState( void );
 void IN_MWheelEvent( int direction );
 void IN_ActivateMouse( void );
 void IN_DeactivateMouse( void );
+void IN_ReleaseCapture( qboolean release );
+qboolean IN_CaptureReleased( void );
 void IN_MouseSavePos( void );
 void IN_MouseRestorePos( void );
 void IN_ToggleClientMouse( int newstate, int oldstate );

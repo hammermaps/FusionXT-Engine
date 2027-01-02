@@ -223,6 +223,10 @@ void IN_ToggleClientMouse( int newstate, int oldstate )
 	}
 }
 
+// movements reported right after catching the mouse are jumps of the pointer, not of the hand
+static double in_settle_until;
+#define MOUSE_SETTLE_TIME 0.15
+
 void IN_SetRelativeMouseMode( qboolean set )
 {
 	static qboolean s_bRawInput;
@@ -245,6 +249,7 @@ void IN_SetRelativeMouseMode( qboolean set )
 #endif // XASH_SDL != 2
 #endif // XASH_SDL >= 2
 		s_bRawInput = true;
+		in_settle_until = host.realtime + MOUSE_SETTLE_TIME;
 		if( verbose )
 			Con_Printf( "%s: true\n", __func__ );
 	}
@@ -293,6 +298,37 @@ void IN_SetMouseGrab( qboolean set )
 	}
 }
 
+// Ctrl+Alt+G gives mouse and keyboard back to the desktop until the game is clicked again
+static qboolean in_released;
+
+qboolean IN_CaptureReleased( void )
+{
+	return in_released;
+}
+
+void IN_ReleaseCapture( qboolean release )
+{
+	if( in_released == release )
+		return;
+
+	in_released = release;
+
+	// the keys of the combination must not stay pressed
+	Key_ClearStates();
+
+	if( release )
+		Con_Printf( "mouse released, click into the game to catch it again\n" );
+
+	if( !host.mouse_visible )
+	{
+#if XASH_SDL == 3
+		if( release )
+			SDL_ShowCursor();
+		else SDL_HideCursor();
+#endif // XASH_SDL == 3
+	}
+}
+
 static void IN_CheckMouseState( qboolean active )
 {
 	qboolean use_raw_input;
@@ -307,7 +343,7 @@ static void IN_CheckMouseState( qboolean active )
 #endif // XASH_SDL == 3
 #endif
 
-	if( m_ignore.value )
+	if( m_ignore.value || in_released )
 		active = false;
 
 	if( active && use_raw_input && !host.mouse_visible && cls.state == ca_active )
@@ -611,6 +647,8 @@ static void IN_CollectInput( float *forward, float *side, float *pitch, float *y
 	{
 		float x, y;
 		Platform_MouseMove( &x, &y );
+		if( in_released || host.realtime < in_settle_until )
+			x = y = 0;
 		*pitch += y * m_pitch.value;
 		*yaw   -= x * m_yaw.value;
 

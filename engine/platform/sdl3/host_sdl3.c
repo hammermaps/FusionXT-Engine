@@ -48,6 +48,12 @@ static void SDLash_KeyEvent( const SDL_KeyboardEvent *key )
 {
 	int keynum = key->scancode;
 
+	if( keynum == SDL_SCANCODE_G && FBitSet( key->mod, SDL_KMOD_CTRL ) && FBitSet( key->mod, SDL_KMOD_ALT ))
+	{
+		if( key->down && !key->repeat )
+			IN_ReleaseCapture( !IN_CaptureReleased( ));
+		return;
+	}
 
 	if( host.textmode && key->down )
 	{
@@ -202,6 +208,14 @@ static void SDLash_MouseEvent( const SDL_MouseButtonEvent *button )
 {
 	if( button->which == SDL_TOUCH_MOUSEID )
 		return;
+
+	// the click which catches the mouse again is not for the game
+	if( IN_CaptureReleased( ))
+	{
+		if( button->down )
+			IN_ReleaseCapture( false );
+		return;
+	}
 
 	int down;
 	if( !button->down )
