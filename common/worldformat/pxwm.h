@@ -72,6 +72,7 @@ namespace pxwm
 		kChunkSurfaceFaces = FourCC('F', 'A', 'C', 'E'),
 		kChunkLightSources = FourCC('L', 'S', 'R', 'C'),
 		kChunkModelLight = FourCC('M', 'L', 'I', 'T'),
+		kChunkEditorIds = FourCC('E', 'D', 'I', 'D'),
 	};
 
 	enum ChunkFlags : uint16_t
@@ -535,6 +536,7 @@ namespace pxwm
 		std::vector<AmbientGroup> ambient_groups;
 		std::vector<LightSource> light_sources; // optional LSRC direct lights
 		std::vector<ModelLight> model_light; // optional MLIT vertex light of static models
+		std::vector<uint8_t> editor_ids; // optional EDID: brushes with the numbers of the map editor
 		std::vector<EmbeddedTexture> textures; // optional MTEX embedded textures
 		std::vector<RawChunk> unknown_chunks; // unknown optional chunks preserved by tools
 		std::vector<ChunkRecord> source_chunks; // metadata of parsed file, not serialized directly

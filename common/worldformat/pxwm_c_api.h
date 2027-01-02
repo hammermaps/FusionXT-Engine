@@ -83,6 +83,9 @@ int pxwm_world_entity_info(const pxwm_world_t *world, uint32_t index, const char
 	double origin[3], float angles[3], uint64_t *cell_id, uint64_t *id);
 const char *pxwm_world_entity_value(const pxwm_world_t *world, uint32_t index, const char *key);
 
+/* the EDID chunk, NULL if the map has none */
+const uint8_t *pxwm_world_editor_ids(const pxwm_world_t *world, size_t *size);
+
 #ifdef __cplusplus
 }
 #endif

@@ -1232,6 +1232,7 @@ namespace pxwm
 		case kChunkLightSources:
 		case kChunkSurfaceFaces:
 		case kChunkModelLight:
+		case kChunkEditorIds:
 			return true;
 		default:
 			return false;
@@ -1879,6 +1880,9 @@ namespace pxwm
 				if (!ParseTexturesChunk(c.payload, parsed.textures, parsed.strings, error))
 					return false;
 				break;
+			case kChunkEditorIds:
+				parsed.editor_ids.assign(c.payload.begin(), c.payload.end());
+				break;
 			case kChunkModelLight:
 				if (!ParseModelLightChunk(c.payload, parsed.model_light, error))
 					return false;
@@ -2307,6 +2311,12 @@ namespace pxwm
 			}
 			for (float v : s.vertices) w.F32(v);
 			addChunk(kChunkSurfaceFaces, 0, 1, 0, kGlobalCellId, std::move(w.data));
+		}
+		if (!world.editor_ids.empty())
+		{
+			ByteWriter w;
+			w.Bytes(world.editor_ids.data(), world.editor_ids.size());
+			addChunk(kChunkEditorIds, 0, 1, 0, kGlobalCellId, std::move(w.data));
 		}
 		if (!world.model_light.empty())
 		{

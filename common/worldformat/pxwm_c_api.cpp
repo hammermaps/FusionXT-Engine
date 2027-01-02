@@ -265,6 +265,14 @@ int pxwm_world_entity_info(const pxwm_world_t *world, uint32_t index, const char
 	return 1;
 }
 
+const uint8_t *pxwm_world_editor_ids(const pxwm_world_t *world, size_t *size)
+{
+	if (!world || !size || world->runtime.world().editor_ids.empty())
+		return nullptr;
+	*size = world->runtime.world().editor_ids.size();
+	return world->runtime.world().editor_ids.data();
+}
+
 const char *pxwm_world_entity_value(const pxwm_world_t *world, uint32_t index, const char *key)
 {
 	if (!world || !key)
