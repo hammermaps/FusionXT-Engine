@@ -33,7 +33,7 @@ UTF-8 text, parsed line by line. Each line is tokenized with
 comments, `"..."` quotes a token). Blank lines and comment-only lines
 are ignored. One directive per line:
 
-* `ip <address>` — Xash3D server (protocol 49).
+* `ip <address>` — Xash3D server (protocol of this engine, 53).
 * `gs <address>` — GoldSrc server (protocol 48).
 
 `<address>` is parsed by `NET_StringToAdr` (`1.2.3.4:27015`,

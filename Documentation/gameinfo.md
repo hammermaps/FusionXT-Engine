@@ -42,11 +42,11 @@ This is a list of all gameinfo.txt keys supported by the engine. Be aware that t
 | `dllpath`        | string     | `cl_dlls`       | Game DLL path. Engine will search custom DLLs (client or menu, for example) in this directory, except `gamedll`, see below. |
 | `fallback_dir`   | string     | Empty string    | Additional game base directory |
 | `gamedir`        | string     | Current gamedir | Game directory, ignored in FWGS, as game directory is defined by the game directory name |
-| `gamedll`        | string     | `dlls/hl.dll`   | Game server DLL for 32-bit x86 Windows (see LibraryNaming.md for details) |
+| `gamedll`        | string     | `dlls/hl.dll`   | Game server DLL for Windows; the engine adds the architecture (see [library naming](extensions/library-naming.md)) |
 | `gamemode`       | string     | Empty string    | Game type. When set to `singleplayer_only` or `multiplayer_only` marks the game as SP or MP only respectively, hiding the option in game UI. Omitting this key or using custom values mark the game as both MP and SP compatible. |
 | `icon`           | string     | `game.ico`      | Game icon. Engine will automatically append .ico and may automatically switch to .tga icon as well |
 | `max_beams`      | integer    | 128             | Beams limit, 64 min, 512 max |
-| `max_edicts`     | integer    | 900             | Entities limit, 600 min, 8192 max (protocol limit). In FWGS, minimum is 64. |
+| `max_edicts`     | integer    | 1200            | Entities limit, 64 min, 32768 max (protocol limit) |
 | `max_particles`  | integer    | 4096            | Particles limit, 1024 min, 131072 max |
 | `max_tempents`   | integer    | 500             | Temporary entities limit. 300 min, 2048 max |
 | `mp_entity`      | string     | `info_player_deathmatch` | Entity used to mark maps as multiplayer |
@@ -71,9 +71,10 @@ These strings are specific to Xash3D FWGS.
 | Key                     | Type       | Default value            | Description |
 | ----------------------- | ---------- | ------------------------ | ----------- |
 | `animated_title`        | boolean    | 0                        | Use animated title in main menu (WON Half-Life logo.avi imitation from Half-Life 25-th anniversary update)
+| `components`            | string     | Empty string             | Parts the game is made of. FusionXT: read and kept, not shown |
 | `autosave_aged_count`   | integer    | 2                        | Auto saves limit used in saves rotation |
-| `gamedll_linux`         | string     | Generated from `gamedll` | Game server DLL for 32-bit x86 Linux (see LibraryNaming.md for details) |
-| `gamedll_osx`           | string     | Generated from `gamedll` | Game server DLL for 32-bit x86 macOS (see LibraryNaming.md for details) |
+| `gamedll_linux`         | string     | Generated from `gamedll` | Game server DLL for Linux; the engine adds the architecture, for example `_amd64` (see [library naming](extensions/library-naming.md)) |
+| `gamedll_osx`           | string     | Generated from `gamedll` | Kept for other engines, this fork has no macOS build |
 | `hd_background`         | boolean    | 0                        | Use HD background for main menu (Half-Life 25-th anniversary update) |
 | `internal_vgui_support` | boolean    | 0                        | Only for programmers! Required to be set as 1 for PrimeXT!<br>When set to 1, the engine will not load vgui_support DLL, as VGUI support is done (or intentionally ignored) on the game side. |
 | `render_picbutton_text` | boolean    | 0                        | When set to 1, the UI will not use prerendered `btns_main.bmp` and dynamically render them instead |

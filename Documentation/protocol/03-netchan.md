@@ -1,3 +1,3 @@
-# Xash3D 49 netchan protocol
+# Netchan protocol
 
 TBD...

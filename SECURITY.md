@@ -1,18 +1,13 @@
-# Xash3D FWGS Security Policy
+# Security policy
 
 ## Supported versions
 
-Because we don't have clear release cycle yet, support is only provided to the
-latest engine versions from `master` branch. You can use `host_ver` command in
-console to fetch detailed info about the engine build.
+There are no releases with a support period: fixes go to the latest `master`. The console command `host_ver` shows the
+build you use.
 
-## Reporting a Vulnerability
+## Reporting a vulnerability
 
-If you discover a security vulnerability in this project, it can be reported
-privately though `Security` tab on GitHub:
-https://github.com/FWGS/xash3d-fwgs/security
+Report it privately in the [Security tab](https://github.com/hammermaps/FusionXT-Engine/security) of this repository. If
+private reporting is not offered there, open an issue which only asks for a contact and leave out the details.
 
-Alternatively, you can report them publicly on the `Issues` tab:
-https://github.com/FWGS/xash3d-fwgs/issues
-
-In both cases, expect a reply within approximately a week.
+A vulnerability which Xash3D FWGS has too should also be reported [to FWGS](https://github.com/FWGS/xash3d-fwgs/security).

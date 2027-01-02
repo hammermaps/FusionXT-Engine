@@ -1,56 +1,29 @@
-# Specific instructions for this fork
+# Contributing
 
-## Introduction
-1. This fork's only concern is the `ref_vk` Vulkan/RT renderer. Engine and other renderers issues and functionality are absolutely out of scope, unless directly and specifically related to `ref_vk`.
-2. Primary focus is Ray Tracing with PBR materials. "Traditional" (triangle rasterization) mode is low proirity and has quite a few known issues and deficiencies.
-3. The primary development branch is `vulkan`, it should contain the latest working and stable code. Other branches (including `master`) are not supported.
-4. Check out the upstream xash3d-fwgs CONTRIBUTING.md too.
+## Where a change belongs
 
-## Reporting issues
-1. Precondition: you're supposed to know how to build and run stuff manually. It is not ready to be used by non-developers.
-2. This is a very actively developing project. There are lots of known issues. Search them first.
-3. Run with `-dev 2 -log -vkdebug -vkvalidate -vkverboselogs` and provide `engine.log`.
-4. Specify detailed steps to reproduce. A savefile might be helpful too.
-5. Although it is deducible from the log, provide the following information explicitly: map, location, OS, GPU, driver version.
-6. Attach a screenshot if possible (i.e. if it is not a crash at init time)
+* A problem which Xash3D FWGS has too is best fixed [upstream](https://github.com/FWGS/xash3d-fwgs); the fork merges it from there.
+* A change for the features of this fork belongs here.
+* Problems of the Vulkan renderer itself belong to [w23/xash3d-fwgs](https://github.com/w23/xash3d-fwgs).
 
-## Contributing code
-We are very glad to hear that you want to help. And there are certainly quite a few issues that could be worked on in parallel.
-The renderer code is being mostly written as a for-fun-only hobby project by a single person who has neither mental capacity nor time to make and maintain a comprehensive documentation or development structure.
-Making it a collaboration effort with multiple active participants would require a completely different approach to development, communication, and progress tracking. We might or might not be able to get there eventually.
+## Reporting bugs
 
-That said, we are still happy to hear that you'd like to help. Your involvement might be instrumental to reorganize and allow more collaborators.
+1. Use the latest `master`.
+2. Run with `-dev 2 -log`, reproduce the problem and attach `engine.log` from the working directory.
+3. Describe the steps, the map, the operating system, the graphics card and driver. A save game or screenshot helps.
+4. Only report problems you have with legally acquired games.
 
-Strongly suggested checklist for contributing anything, **before you start writing any code that you'd like to land here**:
-1. Find an existing issue (e.g. with `good first issue` label), or suggest your own.
-2. Let us know that you'd want to work on it, e.g. by leaving a comment on it. **Why:** any given issue might be stale, no longer relevant, being actively worked on as part of something else, or conflicting with some other approach being deliberated.
-3. Work with us on a design review for the issue. **Why:** this is live C codebase, it is rather fragile and is constantly changing. There are no good practices or stable building blocks. It is also a bit idiosyncratic in places. We just know more context about where are we going to, and where we might be heading. You might also get into surprising conflicts with things that we're working on. There are unfortunately no stable scaffolding or guardrails that would allow for easy independent collaboration yet. Working on a design review means that we'll suggest a compatible way of doing things, and will schedule our work to minimize conflicts with yours.
-4. Open a draft PR as early as possible, even if it is not ready yet. That way we can coordinate effort, suggest things and anwer any questions.
+## This fork
 
-## Code and PR
-1. Do not worry that much about code style. Be reasonable, try to either imitate the surrounding code (which has no strict style yet), or follow upstream recommendations listed below under `Code style` section.
-2. Try to limit your changes, e.g. don't re-format lines which are not crucial to your change.
-3. Ping us in the PR if you're not hearing any feedback for a couple of days. I'm usually way too busy *with life* to be on the internets all the time, but a little nudge might be able to allocate some attention.
+* Supported targets are 64-bit Linux and Windows. Do not bring back code for other ports or for 32 bit.
+* The engine may change its interfaces with the game where that is the better solution. Change both sides together, and
+  see the [compatibility policy](Documentation/compatibility-policy.md).
+* A change to a network message or to a structure sent over the network needs a new `PROTOCOL_VERSION`.
+* `common/` and `engine/` are shared with the game repository. Headers which differ between the two wrap both views in
+  `#if defined(XASH_ENGINE)` and `#else`.
+* After a change here, the FusionXT repository records the new commit of its submodule.
 
-
----------------------------------------------
-# UPSTREAM XASH3D-FWGS CONTRIBUTING.md FOLLOWS
----------------------------------------------
-
-## If you are reporting bugs
-
-1. Check that you are using the latest version. To build the latest Xash3D FWGS, look at README.md.
-2. Check the open issues to make sure your bug is not already reported and closed issues if it reported and fixed. Don't send a bug if it's already been reported.
-3. Re-run engine with `-dev 2 -log` arguments, then reproduce the bug and post `engine.log` which can be found in your working directory.
-3. Describe the steps to reproduce the bug.
-4. Describe which OS and architecture you are using.
-6. Attach a screenshot if it will help clarify the situation.
-
-## If you are contributing code
-
-### Which branch?
-
-* We recommend using the `master` branch.
+## Code
 
 ### Third-party libraries
 
@@ -61,8 +34,8 @@ Strongly suggested checklist for contributing anything, **before you start writi
 ### Portability level
 
 * Xash3D has it's own crt library. It's recommended to use it. In most cases it's just a wrapper around the standard C library.
-* If your feature needs platform-specific code, move it to `engine/platform` and try to implement every supported OS and every supported compiler or at least leave a stub.
-* You must put it under the appropriate macro. It's a rule: Xash3D FWGS must compile everywhere. For list of platforms we support, refer to `public/build.h`.
+* If your feature needs platform-specific code, move it to `engine/platform` and implement it for both systems.
+* You must put it under the appropriate macro. It's a rule: the engine must compile on 64-bit Linux and Windows.
 
 ### Code style
 

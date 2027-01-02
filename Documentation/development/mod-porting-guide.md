@@ -1,3 +1,5 @@
+This guide comes from Xash3D FWGS. This fork is 64 bit only, and game libraries are built against its headers.
+
 # Self-made port
 ## Compatibility with RISC architectures
 ### Unaligned access

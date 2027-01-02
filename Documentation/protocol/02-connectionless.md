@@ -1,4 +1,4 @@
-# Xash3D 49 connectionless protocol
+# Connectionless protocol
 
 Connectionless protocol defines four common message sources and destinations, they can be:
 * `S` for Server
@@ -74,7 +74,7 @@ These text-based Xash protocol queries are deprecated in favor of [GoldSrc serve
 
 Used to implement Half-Life's NetAPI. 
 * Request message, in ASCII: `netinfo <version> <context> <request_id>`
-  - `version` must be 49, as text.
+  - `version` must be 53, as text.
   - `context` can be any 32-bit signed integer value, encoded as text.
   - `request_id` see `common/net_api.h`
 
@@ -105,7 +105,7 @@ Possible requests and response formats:
 
 Used to request server's details.
 * Request message, in ASCII: `info <version>`
-  - `version` must be 49, as text
+  - `version` must be 53, as text
 * Response message, in ASCII: `info\n<response>`
   - `response` is Quake info string, otherwise it's an error message.
 
@@ -148,7 +148,7 @@ Used to request server's details.
 
 * Request: `TSource Engine Query\0`, optionally followed by a 32-bit challenge. Xash servers ignore it.
 * Response: byte `I` (`S2A_GOLDSRC_INFO`), followed by:
-  - byte: protocol version, 48 on GoldSrc, 49 on Xash3D FWGS
+  - byte: protocol version, 48 on GoldSrc, 53 on this engine
   - string: server's name
   - string: server's current level
   - string: game directory name
@@ -242,7 +242,7 @@ Game server info response on `M2S_CHALLENGE`.
 
 * Request: `0\n<info>`
   - `info` is Quake info string containing server information passed to master server. It contains following fields:
-    - `protocol` is always 49
+    - `protocol` is always 53
     - `challenge` is master challenge
     - `players` is total player count, without bots
     - `max` is max players limits
@@ -287,7 +287,7 @@ Master server's message with client IP address and port, used in NAT punching.
 Used to figure out network MTU. The message is optional and server might choose to not implement it or respond with challenge.
 
 * Request, in ASCII: `bandwidth <version> <max_size>`
-  - `version` must be 49, as text.
+  - `version` must be 53, as text.
   - `max_size` is requested maximum packet size.
 
 * Possible responses:
@@ -313,7 +313,7 @@ Used to build a connection with the server.
 
 * Header: `\xff\xff\xff\xff`
 * Request, in ASCII: `connect <version> <challenge> "<protinfo>" "<userinfo>"`
-  - `version` must be 49, as text.
+  - `version` must be 53, as text.
   - `challenge` must be challenge value, as text.
   - `protinfo` is a Quake info string, containing protocol extensions and other connection information.
     - `uuid` is this client's unique ID (FWGS extension) hasheed with MD5.

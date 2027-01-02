@@ -12,6 +12,12 @@ When a change made for a lower group breaks a game from a higher group, the high
 
 For example, GoldSrc keeps BSP texture names in their original case, while Xash3D converts them to lowercase. PrimeXT, Diffusion and other XashXT-derived games rely on lowercase names, so that stays the default, and Snow War mod, which needs the original case, has to be started with `-bugcomp texname_case`.
 
+## This fork
+
+FusionXT-Engine puts the FusionXT game first. It runs on 64-bit Linux and Windows only, so what is said below about
+32-bit targets does not apply, and it changes interfaces and the network protocol where FusionXT needs it: game libraries
+must be built against the headers of this fork.
+
 ## Interfaces
 
 Xash3D extends GoldSrc: it implements Valve's interfaces, and both the original Xash3D and Xash3D FWGS added interfaces of their own on top of them. So there are several levels of binary compatibility, each with its own promise, described below.

@@ -1,3 +1,6 @@
+This fork builds for 64-bit Linux and Windows only, so its libraries carry the architecture, for example
+`client_amd64.so` and `server_amd64.so`. The scheme below is the one of Xash3D FWGS.
+
 I propose a new library naming scheme, which will allow to distribute mods and games in single archive to different operating systems and CPUs:
 
 Legend:

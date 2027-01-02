@@ -62,7 +62,7 @@ Print information about entity by identificator.
 `ent_info <identificator>`
 
 ### ent_getvars
-Set client cvars containing entity information (useful for [scripting](extensions/console-scripting.md)) and then calls ent_last_cb.
+Set client cvars containing entity information (useful for [scripting](console-scripting.md)) and then calls ent_last_cb.
 
 `ent_getvars <identificator>`
 

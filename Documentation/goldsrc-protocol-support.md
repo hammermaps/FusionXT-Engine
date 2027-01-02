@@ -22,7 +22,7 @@ Also, make sure to set that broker as current ticket generator using console or 
 cl_ticket_generator steam
 ```
 
-If you want to join GoldSrc servers from other device (Android/iOS or console), make sure to set proper broker IP address with `cl_steam_broker_addr` console variable. Default value assumed that broker is running on the same device as game client.
+If you want to join GoldSrc servers from another device, make sure to set proper broker IP address with `cl_steam_broker_addr` console variable. Default value assumed that broker is running on the same device as game client.
 
 ## WON servers (protocols 46 and 45)
 
